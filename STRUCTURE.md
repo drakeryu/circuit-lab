@@ -14,7 +14,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
    - drawing helpers: `ln dot circ rc ut ah glow leads` (local units, 1 unit = 1 grid cell).
    - `/* component types */` — `def(key,{...})` registry `T`. Type fields: `n` name, `ds` designator prefix (R,C,F,S…), `pins` [[x,y]], `pn` pin names, `box`, `lo` label offset, `d` defaults, `pd` prop defs `[key,label,unit,kind(chk|sel|rng|txt|num),opts]`, `info` (Greek teaching text), `nl` nonlinear flag, `st(e,S)` stamp, `post(e,dt)` after-step state (trips, burn, cap/ind memory), `click(e)` toggle, `status(e)`, `lb(e)` label, `paths(e)` current-dot paths `[[pts,i]]`, `dr(c,e)` IEC symbol draw, `rl(c,e)` realistic draw (set from `RL` map).
    - Types: bat ac sup res pot ldr cap ind lamp led dio zen npn pnp sw btn sw2 swx fuse mcb rcd sock load mot buz hum gnd tst am vm rel imp; `/* extra components */`: trf (ideal transformer via controlled-source stamps) tmr (staircase timer, real seconds) pir thr pcell isrc kwh.
-   - `/* motors and three-phase */`: sup3 (L1-L3,N,PE; 120° shift), mcb3, km1 (series R-L companion `rlSt`), ka3 (delta R-L; rotation sign from space-vector angle of pin voltages, hum on missing phase).
+   - `/* motors and three-phase */`: sup3 (L1-L3,N,PE; 120° shift), mcb3, km1 (series R-L companion `rlSt`), ka3 (delta R-L; rotation sign from space-vector angle of pin voltages, hum on missing phase). Star-delta/reversing gear (bnc, kt, m6) defined after `pil`.
    - `/* control gear */`: km contactor (A1 A2, 1-6, 13-14 NO, 21-22 NC, `fail` prop), ka aux relay (A1 A2, 11 com/12 NC/14 NO), th3 thermal overload (mains pass-through, 95-96 NC / 97-98 NO, trip on rms>Ir), thc changeover thermostat (C/NC/NO), pil pilot lamp. `pinTxt` prints terminal numbers in symbol/print view.
    - `/* realistic drawings */`: `RL` map (photo-like parts: resistor colour bands from value, LED dome, DIN breakers, wall-switch plates, multimeter with live LCD…), helpers `rr lgr leg legs txt plate`.
    - View mode: canvas uses `rl` by default; `symMode` (toolbar «Σύμβολα» = print preview) and print (`K.print`) use `dr` IEC symbols. `drawEl` picks.
@@ -38,7 +38,12 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - Debug hook: `window.__ckt` {rebuild, wires, T, EX, loadEx, step, els, topo, Sim, flows}.
 - EX[16]/EX[17] = George's fan + thermostat + KA/KM panel. 16 = original from shared chat (backfeed 97-98 → 22-21 → KA coil makes KA/KM chatter when the thermal trips). 17 = final: green=running, yellow=standby, red=any fault. Control L1 taken after 3P MCB via «Ελέγχου» MCB; separate «Σήμανσης» MCB (before 3P MCB) feeds lamps. KM coil: thermostat NC → 95-96 → A1. KA = standby relay on thermostat NO; yellow from KA 11-14. Red: signal L → KA 11-12 → KM 21-22, ∥ signal L → 97-98.
 - `m3z(e)`: ka3 motor R,L; `e.s.stall` after 0.3 s of hum → locked-rotor current (Z/6, cos .35) so the thermal trips on phase loss.
-- tests/faults.js (node + playwright): 41 faults × 2 states on EX[17]; results in tests/fault-report.md.
+- EX[17] also has white «Τάση σήμανσης» lamp (signal rail → N): off = signalling/N lost. Normal = white + exactly one of G/Y/R.
+- tests/faults.js (node + playwright): 46 faults × 2 states on EX[17] (wire cuts, relay fails, burnt lamps via fx='open'); `OUT=/tmp/f.json node tests/faults.js && python3 tests/make-report.py /tmp/f.json` → tests/fault-report.md (wire names list WN in make-report.py follows EX[17].w order).
+- Types after `pil`: `bnc` NC stop button (press = s.on, like btn), `kt` on-delay timer (pins A1,A2,15,16,18; s.t real seconds via rtime, s.done after Ts), `m6` 6-terminal motor (U1,V1,W1 top / U2,V2,W2 bottom; windings 0-3,1-4,2-5 via m3z; s.mode 'Υ'|'Δ' from space-vector magnitude).
+- EX[18] reversing: KM1 (L1-L2-L3) / KM2 (L1↔L3), interlock via each other's 21-22, self-hold 13-14, NC STOP, green/yellow on coil A1, red from 97-98. Both buttons at once → phase short → 3P MCB trips (teaches mechanical interlock).
+- EX[19] star-delta: KM1 main + KT; KT 15-16 → KMΔ 21-22 → KMΥ coil; KT 15-18 → KMΥ 21-22 → KMΔ coil. Tested: Υ 3.9 A → Δ 11.7 A after 3 s, never both.
+- Wires join any point (pin/vertex) lying on their interior: route around pins. Geometry check script idea: list points on wire interiors, dangling ends, free pins.
 
 ## Add a component
 `def('key',{n:'Όνομα',ds:'X',d:{...},pd:[...],info:'...',st(e,S){...},dr(c,e){...}})` then add `['key','Label',{preset}]` to a `PAL` group.
