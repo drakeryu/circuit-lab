@@ -35,7 +35,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - `e.I[k]` = current entering element at pin k from the wire. Dots move along +I (conventional); `flowE` reverses (electron flow).
 - AC shown in slow motion via `Sim.speed` (×0.02 → 50 Hz ≈ 1 cycle/s). RMS via EMA τ=40 ms sim time (`e.s.i2`, `e.s.v2`).
 - Trips: fuse/mcb rms > In; rcd rms(I_L+I_N) > IΔn; lamp burns at 3.5×W; LED burns > 80 mA.
-- Debug hook: `window.__ckt` {rebuild, wires, T, EX, loadEx, step, els, topo, Sim, flows}.
+- Debug hook: `window.__ckt` {cabCalc, cabRows, qzStart, QS, QZ, rebuild, wires, T, EX, loadEx, step, els, topo, Sim, flows, …}.
 - EX[16]/EX[17] = George's fan + thermostat + KA/KM panel. 16 = original from shared chat (backfeed 97-98 → 22-21 → KA coil makes KA/KM chatter when the thermal trips). 17 = final: green=running, yellow=standby, red=any fault. Control L1 taken after 3P MCB via «Ελέγχου» MCB; separate «Σήμανσης» MCB (before 3P MCB) feeds lamps. KM coil: thermostat NC → 95-96 → A1. KA = standby relay on thermostat NO; yellow from KA 11-14. Red: signal L → KA 11-12 → KM 21-22, ∥ signal L → 97-98.
 - `m3z(e)`: ka3 motor R,L; `e.s.stall` after 0.3 s of hum → locked-rotor current (Z/6, cos .35) so the thermal trips on phase loss.
 - EX[17] also has white «Τάση σήμανσης» lamp (signal rail → N): off = signalling/N lost. Normal = white + exactly one of G/Y/R.
@@ -43,6 +43,11 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - Types after `pil`: `bnc` NC stop button (press = s.on, like btn), `kt` on-delay timer (pins A1,A2,15,16,18; s.t real seconds via rtime, s.done after Ts), `m6` 6-terminal motor (U1,V1,W1 top / U2,V2,W2 bottom; windings 0-3,1-4,2-5 via m3z; s.mode 'Υ'|'Δ' from space-vector magnitude).
 - EX[18] reversing: KM1 (L1-L2-L3) / KM2 (L1↔L3), interlock via each other's 21-22, self-hold 13-14, NC STOP, green/yellow on coil A1, red from 97-98. Both buttons at once → phase short → 3P MCB trips (teaches mechanical interlock).
 - EX[19] star-delta: KM1 main + KT; KT 15-16 → KMΔ 21-22 → KMΥ coil; KT 15-18 → KMΥ 21-22 → KMΔ coil. Tested: Υ 3.9 A → Δ 11.7 A after 3 s, never both.
+- Types `blt` lamp-test pushbutton (in + 3 separate NO outs; push via `isPush(t)` = btn|bnc|blt) and `gd` 2-pole main switch (rcd-like pins, click toggles). Defined after `m6`.
+- EX[17] lamp test: green/red lamps moved up (20,-6)/(22,-6) with wires from KM 14/22; `blt` at (50,-14) fed from signal rail end (43,-23); outs → green (20,0), red (22,-1), yellow (38,-7). faults.js also runs lamp test (`lt`); make-report.py WN list = EX[17].w order.
+- EX[20] staircase timer (`tmr`, 3 parallel btns, 3 lamps). EX[21] home board: sup → kwh → gd → rcd → L bar y=6, N bar y=26, PE bar y=28; MCBs Φωτισμός C10, Πρίζες C16, Θερμοσίφωνας C20 with `len`/`use` set.
+- Cable calc (features block): mcb/mcb3 have `cab:1` + props `len` (m, 0 = off), `mm2` ('αυτόματη' or '1,5'…'25'), `use`. `cabSec` (auto section from max-MCB table IZ), `cabCalc` (ΔU = 2·L·I/(56·S), 3φ √3, % of 230/400, limit 3 % lighting / 5 % other), `cabLb` (label suffix), `cabHTML` (#cab in side panel, refreshed in updReadings), `cabRows`/`cabTable` (print BOM sheet + PDF page «Γραμμές και καλώδια»).
+- Quiz: `QZ` [{x:example index,q,a:[correct first,…],e}], `QS` state, `qzStart/qzNext/qzRender/qzOpen`, modal #mqz, toolbar #qz, best score in localStorage `ckt-lab-qz`. 10 random questions, answers shuffled.
 - Wires join any point (pin/vertex) lying on their interior: route around pins. Geometry check script idea: list points on wire interiors, dangling ends, free pins.
 
 ## Add a component
