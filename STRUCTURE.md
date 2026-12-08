@@ -48,6 +48,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - EX[20] staircase timer (`tmr`, 3 parallel btns, 3 lamps). EX[21] home board: sup → kwh → gd → rcd → L bar y=6, N bar y=26, PE bar y=28; MCBs Φωτισμός C10, Πρίζες C16, Θερμοσίφωνας C20 with `len`/`use` set.
 - Cable calc (features block): mcb/mcb3 have `cab:1` + props `len` (m, 0 = off), `mm2` ('αυτόματη' or '1,5'…'25'), `use`. `cabSec` (auto section from max-MCB table IZ), `cabCalc` (ΔU = 2·L·I/(56·S), 3φ √3, % of 230/400, limit 3 % lighting / 5 % other), `cabLb` (label suffix), `cabHTML` (#cab in side panel, refreshed in updReadings), `cabRows`/`cabTable` (print BOM sheet + PDF page «Γραμμές και καλώδια»).
 - Quiz: `QZ` [{x:example index,q,a:[correct first,…],e}], `QS` state, `qzStart/qzNext/qzRender/qzOpen`, modal #mqz, toolbar #qz, best score in localStorage `ckt-lab-qz`. 10 random questions, answers shuffled.
+- EX[22] earthing: `app` type (class I appliance: L,N,PE=case; `fault` L→case via Rf 50 Ω; status shows case voltage), rcd prop `byp` (bridged = no protection), PE path through sw «Αγωγός γείωσης» + res 0,5 Ω, `hum` touching case. Verified: PE+RCD → RCD trips; PE only → 2 V, 2 mA; no PE + RCD → trips; neither → 215 mA.
 - Wires join any point (pin/vertex) lying on their interior: route around pins. Geometry check script idea: list points on wire interiors, dangling ends, free pins.
 
 ## Add a component
