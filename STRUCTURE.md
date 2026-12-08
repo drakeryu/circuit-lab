@@ -8,7 +8,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 
 ## index.html layout (top → bottom)
 1. `<style>`: theme vars (`--ink --cv --grid --sel --band`, light/dark via `light-dark()`), layout grid `.app` = palette | stage | side; `@media(max-width:900px)` stacks; `@media print` shows only `#print` (A4 landscape sheet).
-2. Markup: `header.top` (toolbar ids: `ex` examples, `play`, `sym` symbol view, `spd` speed, `flow`, `vals`, `undo`, `reset`, `clear`, `io`, `prn`), `#pal` palette, `#stage>#cv` canvas, `#side` panel, modals `#mio` (save/load JSON) and `#mpr` (print), `#print` (print sheet), `#kc` (hidden color probes).
+2. Markup: `header.top` (toolbar ids: `ex` scenarios dropdown (my scenarios + examples), `play`, `sym` symbol view, `spd` speed, `flow`, `vals`, `undo`, `reset`, `clear`, `scn` scenarios manager, `io` export/import, `prn`), `#pal` palette, `#stage>#cv` canvas, `#side` panel, modals `#msc` (scenarios: save current, rename, delete with 2-click confirm, restore examples), `#mio` (export/import JSON) and `#mpr` (print), `#print` (print sheet), `#kc` (hidden color probes).
 3. Script sections (search for the `/* ... */` headers):
    - helpers: `fmt` (SI units, Greek decimal comma), `ema`, `pnjlim`, `diode`, `zrev`, `bjt`, `energize`.
    - drawing helpers: `ln dot circ rc ut ah glow leads` (local units, 1 unit = 1 grid cell).
@@ -26,6 +26,8 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
    - interaction: pointer (place / wire L-shape / move with attached wire ends / pan / click-toggle), wheel zoom, keys R Del Ctrl+Z W Space Esc.
    - side panel: `renderSide`, `propsHTML`, `updReadings`, `drawScope` (oscilloscope of selected part).
    - print: `printImage` (B/W canvas → PNG), `buildPrint` (drawing + legend table + conductor legend + title block), `window.print()`.
+   - scenarios: `MY` user list `{id,n,c,s}` in `localStorage['ckt-lab-my']`; hidden examples `HID` in 'ckt-lab-hid'; renamed examples `NM` in 'ckt-lab-nm' (`exN(i)`). `exi` = example index or 'u'+id; `myOf`, `curName`, `fillEx`, `loadMy`, `scList`, `doRen`.
+   - palette `icons()`: renders each part offscreen, measures drawn bounds, fits to tile.
    - start: restore from `localStorage['ckt-lab-1']` or load example 0; `requestAnimationFrame(frame)`.
 
 ## Model conventions

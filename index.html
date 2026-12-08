@@ -74,6 +74,13 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
 .modal.open{display:flex}
 .box{background:var(--panel);border-radius:12px;padding:18px;width:min(720px,100%);max-height:92vh;overflow:auto;display:grid;gap:10px}
 .box h2{margin:0;font-size:20px}
+.scl{display:grid;gap:4px;max-height:52vh;overflow:auto}
+.scl h4{margin:8px 0 2px;font-size:13px;color:var(--mut,#888)}
+.scr{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;border:1px solid var(--line)}
+.scr span{flex:1;min-width:0}
+.scr.cur{outline:2px solid #2f7bff}
+.scr button.warn{background:#c62828;color:#fff;border-color:#c62828}
+.f1{display:flex;gap:6px}.f1 input{flex:1;min-width:0}
 .box textarea{width:100%;min-height:200px;font:13px/1.4 ui-monospace,monospace;background:var(--cv);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 .box .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
 .box .f label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
@@ -91,6 +98,10 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
  .stage{height:62vh}
  .hint{display:none}
  .side{border-left:0;border-top:1px solid var(--line)}
+ .top{padding:8px 10px;gap:6px}.brand span{display:none}
+ .bar{flex-wrap:nowrap;overflow-x:auto;margin:0;width:100%;padding-bottom:4px;scrollbar-width:thin}
+ .bar>*{flex:none}.bar #ex{max-width:72vw}
+ .scr{flex-wrap:wrap}.scr span,.scr input{flex-basis:100%}
  button,select,input[type=number],input[type=text]{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
@@ -125,7 +136,8 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
   <button id="undo">Αναίρεση</button>
   <button id="reset">Επανεκκίνηση</button>
   <button id="clear">Νέο</button>
-  <button id="io">Αποθήκευση</button>
+  <button id="scn">Σενάρια</button>
+  <button id="io">Εξαγωγή / Εισαγωγή</button>
   <button id="prn">Εκτύπωση / PDF</button>
  </div>
 </header>
@@ -141,10 +153,17 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
  <aside class="side" id="side"></aside>
 </main>
 <div class="modal" id="mio"><div class="box">
- <h2>Αποθήκευση και φόρτωση</h2>
+ <h2>Εξαγωγή και εισαγωγή</h2>
  <p class="small">Το κύκλωμα αποθηκεύεται αυτόματα σε αυτόν τον browser. Για να το κρατήσεις αλλού, αντίγραψε το κείμενο. Για να φορτώσεις, επικόλλησε κείμενο και πάτησε «Φόρτωση».</p>
  <textarea id="iot" spellcheck="false"></textarea>
  <div class="row"><button id="iocp">Αντιγραφή</button><button id="iold">Φόρτωση</button><button id="iox">Κλείσιμο</button><span class="small" id="iomsg"></span></div>
+</div></div>
+<div class="modal" id="msc"><div class="box">
+ <h2>Σενάρια</h2>
+ <p class="small">Αποθήκευσε το κύκλωμα που έχεις στην οθόνη ως δικό σου σενάριο, ή διάγραψε όσα δεν χρειάζεσαι. Τα δικά σου σενάρια διαγράφονται οριστικά. Τα έτοιμα παραδείγματα απλώς κρύβονται και επανέρχονται με ένα κουμπί.</p>
+ <div class="f1"><input type="text" id="scname" placeholder="Όνομα σεναρίου" maxlength="80"><button id="scsave" class="on">Αποθήκευση τρέχοντος</button></div>
+ <div class="scl" id="scl"></div>
+ <div class="row"><button id="scres">Επαναφορά παραδειγμάτων</button><button id="scx">Κλείσιμο</button><span class="small" id="scmsg"></span></div>
 </div></div>
 <div class="modal" id="mpr"><div class="box">
  <h2>Εκτύπωση ηλεκτρολογικού σχεδίου</h2>
@@ -740,8 +759,14 @@ addEventListener('keydown',ev=>{if(ev.target.closest('input,textarea,select'))re
 const pal=$('#pal');
 pal.innerHTML=`<div class="tools"><button data-tool="select" class="on">Επιλογή</button><button data-tool="wire">Καλώδιο</button></div><label class="wc">Χρώμα καλωδίου<select id="wcol">${Object.entries(WCN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`+
  PAL.map((g,gi)=>`<div><h4>${g[0]}</h4><div class="grid">${g[1].map((it,ii)=>`<button class="tile" data-p="${gi}.${ii}" title="${esc(T[it[0]].n)}"><canvas width="160" height="92"></canvas><span>${esc(it[1])}</span></button>`).join('')}</div></div>`).join('');
-function icons(){pal.querySelectorAll('.tile').forEach(b=>{const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii],t=T[it[0]],c=b.querySelector('canvas').getContext('2d'),e=mk(it[0],0,0,0,it[2]),bx=t.box,s=Math.min(14,160/(bx[2]-bx[0]+1),92/(bx[3]-bx[1]+1));
- c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,160,92);c.setTransform(s,0,0,s,80-(bx[0]+bx[2])/2*s,46-(bx[1]+bx[3])/2*s);c.lineCap='round';c.lineJoin='round';c.lineWidth=.12;c.strokeStyle=c.fillStyle=K.ink;(!symMode&&t.rl?t.rl:t.dr)(c,e)})}
+function icons(){const oc=document.createElement('canvas');oc.width=oc.height=480;const ox=oc.getContext('2d',{willReadFrequently:true});
+ pal.querySelectorAll('.tile').forEach(b=>{const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii],t=T[it[0]],c=b.querySelector('canvas').getContext('2d'),e=mk(it[0],0,0,0,it[2]),f=!symMode&&t.rl?t.rl:t.dr;
+ const pr=(g,s,x,y)=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);g.setTransform(s,0,0,s,x,y);g.lineCap='round';g.lineJoin='round';g.lineWidth=.12;g.strokeStyle=g.fillStyle=K.ink;f(g,e)};
+ // measure what is actually drawn, then fit it to the tile
+ let s=Math.min(14,160/(t.box[2]-t.box[0]+1),92/(t.box[3]-t.box[1]+1)),cx=80-(t.box[0]+t.box[2])/2*s,cy=46-(t.box[1]+t.box[3])/2*s;
+ try{pr(ox,20,240,240);const d=ox.getImageData(0,0,480,480).data;let x0=480,y0=480,x1=-1,y1=-1;for(let y=0;y<480;y++)for(let x=0;x<480;x++)if(d[(y*480+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1>x0&&y1>y0){const k=Math.min(148/(x1-x0+1),82/(y1-y0+1),2.2);s=20*k;cx=80-((x0+x1)/2-240)*k;cy=46-((y0+y1)/2-240)*k}}catch(_){}
+ pr(c,s,cx,cy)})}
 pal.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.tool)setTool({k:b.dataset.tool});else if(b.dataset.p){const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii];setTool({k:'place',t:it[0],p:it[2],id:b.dataset.p,r:0})}});
 pal.addEventListener('change',ev=>{if(ev.target.id==='wcol'){wcol=ev.target.value;if(sel&&sel.k==='w'){pushUndo();sel.w.c=wcol;save()}}});
 
@@ -758,7 +783,7 @@ function renderSide(){Sim.sc=[];
  if(sel&&sel.k==='e'){const e=sel.e,t=T[e.t];
   side.innerHTML=`<h2>${esc(t.n)}${e.dn?' <span class="small">'+e.dn+'</span>':''}</h2><p class="info">${t.info}</p><div class="props">${propsHTML(e)}</div><div id="stt"></div><h3>Μετρήσεις${topo.ac?' (rms)':''}</h3><div class="rd" id="rd"></div><h3>Παλμογράφος</h3><div class="scope"><canvas id="sc"></canvas></div><p class="small"><span style="color:#2f7bff">■</span> τάση στα άκρα · <span style="color:#ff8a00">■</span> ρεύμα</p><div class="row"><button data-a="rot">Περιστροφή (R)</button><button data-a="del">Διαγραφή</button>${e.t==='rcd'||e.t==='th3'?'<button data-a="test">Κουμπί δοκιμής</button>':''}</div>`}
  else if(sel&&sel.k==='w'){const w=sel.w;side.innerHTML=`<h2>Καλώδιο</h2><p class="info">Αγωγός με σχεδόν μηδενική αντίσταση: όλα τα σημεία του έχουν την ίδια τάση. Τα χρώματα ακολουθούν τον κανονισμό: καφέ φάση, μπλε ουδέτερος, πρασινοκίτρινο γείωση.</p><div class="props"><label>Χρώμα<select data-w="c">${Object.entries(WCN).map(([k,v])=>`<option value="${k}" ${k===w.c?'selected':''}>${v}</option>`).join('')}</select></label></div><h3>Μετρήσεις</h3><div class="rd" id="rd"></div><div class="row"><button data-a="del">Διαγραφή</button></div>`}
- else{const x=EX[exi];side.innerHTML=(x?`<h2>${esc(x.n)}</h2>${x.i}`:'<h2>Νέο κύκλωμα</h2><p>Ξεκίνα βάζοντας μια πηγή από την παλέτα.</p>')+HELP}
+ else{const x=EX[exi],m=myOf(exi);side.innerHTML=(x?`<h2>${esc(exN(exi))}</h2>${x.i}`:m?`<h2>${esc(m.n)}</h2><p>Δικό σου σενάριο. Για να κρατήσεις τις αλλαγές, πάτησε «Σενάρια» και «Αποθήκευση τρέχοντος».</p>`:'<h2>Νέο κύκλωμα</h2><p>Ξεκίνα βάζοντας μια πηγή από την παλέτα.</p>')+HELP}
  updReadings()}
 function updReadings(){const rd=$('#rd');
  if(sel&&sel.k==='e'&&rd){const e=sel.e,t=T[e.t],ac=topo.ac,R=[];
@@ -780,9 +805,18 @@ side.addEventListener('focusout',()=>{delete side.dataset.pushed});
 side.addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='rot')rotSel();else if(a==='del')delSel();else if(a==='test'&&sel&&sel.e){sel.e.p.on=0;sel.e.s.tr=1;renderSide()}});
 
 /* top bar */
-const exs=$('#ex');exs.innerHTML=`<option value="-1">Παραδείγματα…</option>`+['Ηλεκτρονικά','Εγκαταστάσεις','Κινητήρες και πίνακες'].map(g=>`<optgroup label="${g}">${EX.map((x,i)=>x.g===g?`<option value="${i}">${esc(x.n)}</option>`:'').join('')}</optgroup>`).join('');
+/* scenarios: built-in EX (hidable) + user scenarios in localStorage */
+const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(_){return d}},LW=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+let MY=LS('ckt-lab-my',[]),HID=new Set(LS('ckt-lab-hid',[])),NM=LS('ckt-lab-nm',{});
+const exN=i=>NM[i]||EX[i].n;
+const myOf=v=>typeof v==='string'&&v[0]==='u'?MY.find(m=>'u'+m.id===v):null;
+function curName(){if(EX[exi])return exN(exi);const m=myOf(exi);return m?m.n:''}
+const exs=$('#ex');
+function fillEx(){exs.innerHTML=`<option value="-1">Σενάρια…</option>`+(MY.length?`<optgroup label="Τα σενάριά μου">${MY.map(m=>`<option value="u${m.id}">${esc(m.n)}</option>`).join('')}</optgroup>`:'')+['Ηλεκτρονικά','Εγκαταστάσεις','Κινητήρες και πίνακες'].map(g=>{const o=EX.map((x,i)=>x.g===g&&!HID.has(i)?`<option value="${i}">${esc(exN(i))}</option>`:'').join('');return o?`<optgroup label="${g}">${o}</optgroup>`:''}).join('');exs.value=String(exi);if(exs.selectedIndex<0)exs.value='-1'}
+fillEx();
+function loadMy(m){try{pushUndo();load(m.c);exi='u'+m.id;Sim.t=0;setSpeed(m.s||1);view.touched=0;fit();renderSide();exs.value=exi;save()}catch(_){undoS.pop()}}
 function loadEx(i){const x=EX[i];if(!x)return;pushUndo();exi=i;els=x.e.map(a=>mk(...a));wires=[];for(const[c,p]of x.w)addPoly(c,p);sel=null;Sim.t=0;setSpeed(x.s);rebuild();view.touched=0;fit();renderSide();exs.value=i}
-exs.addEventListener('change',()=>{const i=+exs.value;if(i>=0)loadEx(i)});
+exs.addEventListener('change',()=>{const v=exs.value,m=myOf(v);if(m)loadMy(m);else if(+v>=0)loadEx(+v)});
 function setSpeed(s){Sim.speed=s;$('#spd').value=String(s);legend();save()}
 $('#spd').addEventListener('change',ev=>setSpeed(+ev.target.value));
 function togglePlay(){Sim.run=!Sim.run;const b=$('#play');b.textContent=Sim.run?'Παύση':'Συνέχεια';b.classList.toggle('on',Sim.run)}
@@ -800,6 +834,30 @@ const mio=$('#mio');$('#io').onclick=()=>{$('#iot').value=ser();$('#iomsg').text
 $('#iocp').onclick=async()=>{try{await navigator.clipboard.writeText($('#iot').value);$('#iomsg').textContent='Αντιγράφηκε.'}catch(_){$('#iot').select();$('#iomsg').textContent='Επίλεξε το κείμενο και αντίγραψέ το με Ctrl+C.'}};
 $('#iold').onclick=()=>{try{pushUndo();load($('#iot').value);exi=-1;exs.value=-1;fit();renderSide();mio.classList.remove('open')}catch(_){undoS.pop();$('#iomsg').textContent='Το κείμενο δεν είναι έγκυρο κύκλωμα.'}};
 
+// scenario manager
+const msc=$('#msc');let arm=null,armT=0,ren=null;
+function scList(){const cur=String(exi);
+ const row=(v,n,del)=>`<div class="scr${cur===v?' cur':''}">${ren===v?`<input type="text" id="scren" value="${esc(n)}" maxlength="80"><button data-so="${v}" class="on">OK</button>`:`<span>${esc(n)}</span><button data-sr="${v}">Μετονομασία</button>`}<button data-sl="${v}">Φόρτωση</button><button data-sd="${v}" class="${arm===v?'warn':''}">${arm===v?'Σίγουρα; Διαγραφή':del}</button></div>`;
+ $('#scl').innerHTML=`<h4>Τα σενάριά μου</h4>${MY.length?MY.map(m=>row('u'+m.id,m.n,'Διαγραφή')).join(''):'<p class="small">Δεν έχεις αποθηκεύσει ακόμη σενάριο.</p>'}<h4>Έτοιμα παραδείγματα</h4>${EX.map((x,i)=>HID.has(i)?'':row(String(i),exN(i),'Διαγραφή')).join('')||'<p class="small">Όλα τα παραδείγματα είναι κρυμμένα.</p>'}`;
+ const nr=HID.size+Object.keys(NM).length;$('#scres').disabled=!nr;$('#scres').textContent=nr?`Επαναφορά παραδειγμάτων (${nr})`:'Επαναφορά παραδειγμάτων';
+ const ri=$('#scren');if(ri){ri.focus();ri.select()}}
+function doRen(v){const n=($('#scren')||{}).value?.trim();ren=null;if(n){const m=myOf(v);if(m){if(MY.some(q=>q!==m&&q.n===n)){$('#scmsg').textContent='Υπάρχει ήδη σενάριο με αυτό το όνομα.';scList();return}m.n=n;LW('ckt-lab-my',MY)}else{const i=+v;if(n===EX[i].n)delete NM[i];else NM[i]=n;LW('ckt-lab-nm',NM)}$('#scmsg').textContent='Μετονομάστηκε σε «'+n+'».';fillEx();renderSide()}scList()}
+$('#scl').addEventListener('keydown',ev=>{if(ev.target.id!=='scren')return;if(ev.key==='Enter'){ev.preventDefault();doRen(ren)}else if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();ren=null;scList()}});
+$('#scn').onclick=()=>{arm=null;ren=null;$('#scname').value=curName()||'';$('#scmsg').textContent='';scList();msc.classList.add('open')};
+$('#scx').onclick=()=>msc.classList.remove('open');
+$('#scsave').onclick=()=>{const n=$('#scname').value.trim();if(!n){$('#scmsg').textContent='Γράψε ένα όνομα.';return}if(!els.length){$('#scmsg').textContent='Το κύκλωμα είναι άδειο.';return}
+ let m=MY.find(q=>q.n===n);if(m){m.c=ser();m.s=Sim.speed;$('#scmsg').textContent='Ενημερώθηκε το «'+n+'».'}else{m={id:Date.now().toString(36),n,c:ser(),s:Sim.speed};MY.push(m);$('#scmsg').textContent='Αποθηκεύτηκε.'}
+ exi='u'+m.id;LW('ckt-lab-my',MY);fillEx();scList();renderSide();save()};
+$('#scl').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.sr!=null){ren=b.dataset.sr;arm=null;scList();return}
+ if(b.dataset.so!=null){doRen(b.dataset.so);return}
+ if(b.dataset.sl!=null){const v=b.dataset.sl,m=myOf(v);if(m)loadMy(m);else loadEx(+v);msc.classList.remove('open');return}
+ const v=b.dataset.sd;if(v==null)return;
+ if(arm!==v){arm=v;clearTimeout(armT);armT=setTimeout(()=>{arm=null;if(msc.classList.contains('open')&&!ren)scList()},4000);scList();return}
+ arm=null;const m=myOf(v);let n;if(m){n=m.n;MY=MY.filter(q=>q!==m);LW('ckt-lab-my',MY)}else{n=exN(+v);HID.add(+v);LW('ckt-lab-hid',[...HID])}
+ if(String(exi)===v){exi=-1;renderSide();save()}fillEx();scList();$('#scmsg').textContent='Διαγράφηκε το «'+n+'».'});
+$('#scres').onclick=()=>{HID.clear();NM={};LW('ckt-lab-hid',[]);LW('ckt-lab-nm',{});fillEx();renderSide();scList();$('#scmsg').textContent='Τα παραδείγματα επανήλθαν.'};
+
 /* printing as an electrical drawing */
 const mpr=$('#mpr');
 function printImage(){const b=bbox();if(!b)return null;const z=22,pad=3,W=(b[2]-b[0]+pad*2)*z,H=(b[3]-b[1]+pad*2+1)*z,s=Math.min(3,6000/Math.max(W,H));
@@ -807,8 +865,8 @@ function printImage(){const b=bbox();if(!b)return null;const z=22,pad=3,W=(b[2]-
 function buildPrint(){const img=printImage();const x=EX[exi];const today=new Date().toLocaleDateString('el-GR');
  const rows=els.filter(e=>e.dn).map(e=>{const t=T[e.t],lb=t.lb?t.lb(e):'';return`<tr><td>${e.dn}</td><td>${esc(t.n)}${e.p.n?' – '+esc(e.p.n):''}</td><td>${esc(lb)}</td></tr>`}).join('');
  const hasW=wires.some(w=>w.c);
- $('#print').innerHTML=`<div class="sheet"><div class="dw">${img?`<img src="${img}" alt="">`:''}</div><div class="col"><table class="leg"><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Τιμή</th></tr>${rows}</table>${hasW?'<table><tr><th colspan="2">Αγωγοί</th></tr><tr><td>L</td><td>Φάση (καφέ)</td></tr><tr><td>N</td><td>Ουδέτερος (μπλε)</td></tr><tr><td>PE</td><td>Γείωση (πρασινοκίτρινο)</td></tr></table>':''}<table class="tb"><tr><td>Τίτλος</td><td>${esc($('#pt').value||(x?x.n:'Κύκλωμα'))}</td></tr><tr><td>Έργο</td><td>${esc($('#pj').value)}</td></tr><tr><td>Σχεδίασε</td><td>${esc($('#pa').value)}</td></tr><tr><td>Ημερομηνία</td><td>${today}</td></tr><tr><td>Αρ. σχεδίου</td><td>${esc($('#pn').value)}</td></tr><tr><td>Σύμβολα</td><td>Κατά IEC 60617, χωρίς κλίμακα</td></tr></table></div></div>`;return img}
-$('#prn').onclick=()=>{if(!els.length){alertSide('Το κύκλωμα είναι άδειο.');return}if(!$('#pt').value)$('#pt').value=EX[exi]?EX[exi].n:'Κύκλωμα';$('#pimg').src=printImage()||'';mpr.classList.add('open')};
+ $('#print').innerHTML=`<div class="sheet"><div class="dw">${img?`<img src="${img}" alt="">`:''}</div><div class="col"><table class="leg"><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Τιμή</th></tr>${rows}</table>${hasW?'<table><tr><th colspan="2">Αγωγοί</th></tr><tr><td>L</td><td>Φάση (καφέ)</td></tr><tr><td>N</td><td>Ουδέτερος (μπλε)</td></tr><tr><td>PE</td><td>Γείωση (πρασινοκίτρινο)</td></tr></table>':''}<table class="tb"><tr><td>Τίτλος</td><td>${esc($('#pt').value||(curName()||'Κύκλωμα'))}</td></tr><tr><td>Έργο</td><td>${esc($('#pj').value)}</td></tr><tr><td>Σχεδίασε</td><td>${esc($('#pa').value)}</td></tr><tr><td>Ημερομηνία</td><td>${today}</td></tr><tr><td>Αρ. σχεδίου</td><td>${esc($('#pn').value)}</td></tr><tr><td>Σύμβολα</td><td>Κατά IEC 60617, χωρίς κλίμακα</td></tr></table></div></div>`;return img}
+$('#prn').onclick=()=>{if(!els.length){alertSide('Το κύκλωμα είναι άδειο.');return}if(!$('#pt').value)$('#pt').value=curName()||'Κύκλωμα';$('#pimg').src=printImage()||'';mpr.classList.add('open')};
 $('#px').onclick=()=>mpr.classList.remove('open');
 $('#pgo').onclick=()=>{buildPrint();mpr.classList.remove('open');try{window.print()}catch(_){}};
 addEventListener('beforeprint',()=>{if(!$('#print').innerHTML)buildPrint()});
@@ -821,7 +879,7 @@ const tmo=new MutationObserver(theme);tmo.observe(document.documentElement,{attr
 theme();if(document.fonts)document.fonts.ready.then(icons);
 
 /* start */
-try{const s=JSON.parse(localStorage.getItem('ckt-lab-1')||'null');if(s&&s.c){load(s.c);exi=s.exi??-1;exs.value=exi;setSpeed(s.speed||1)}else loadEx(0)}catch(_){loadEx(0)}
+try{const s=JSON.parse(localStorage.getItem('ckt-lab-1')||'null');if(s&&s.c){load(s.c);exi=s.exi??-1;if(typeof exi==='string'&&!myOf(exi))exi=-1;fillEx();setSpeed(s.speed||1)}else loadEx(0)}catch(_){loadEx(0)}
 undoS=[];setTool({k:'select'});legend();renderSide();
 let last=performance.now(),lastP=0;
 function frame(ts){const dr=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;
