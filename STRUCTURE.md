@@ -8,7 +8,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 
 ## index.html layout (top → bottom)
 1. `<style>`: theme vars (`--ink --cv --grid --sel --band`, light/dark via `light-dark()`), layout grid `.app` = palette | stage | side; `@media(max-width:900px)` stacks; `@media print` shows only `#print` (A4 landscape sheet).
-2. Markup: `header.top` (toolbar ids: `ex` scenarios dropdown (my scenarios + examples), `play`, `sym` symbol view, `spd` speed, `flow`, `vals`, `undo`, `reset`, `clear`, `scn` scenarios manager, `io` export/import, `prn`), `#pal` palette, `#stage>#cv` canvas, `#side` panel, modals `#msc` (scenarios: save current, rename, delete with 2-click confirm, restore examples), `#mio` (export/import JSON) and `#mpr` (print), `#print` (print sheet), `#kc` (hidden color probes).
+2. Markup: `header.top` (toolbar ids: `ex` scenarios dropdown (my scenarios + examples), `play`, `sym` symbol view, `spd` speed, `flow`, `vals`, `undo`, `redo`, `reset`, `clear`, `scn` scenarios manager, `io` export/import, `ffb` find-the-fault, `prn`, `tour`), `#pal` palette, `#stage>#cv` canvas, `#side` panel, overlays `#meter` (multimeter reading), `#ffbox` (find-the-fault panel), `#tourR/#tourB` (guided tour); modals `#msc` (scenarios: save current, rename, delete with 2-click confirm, restore examples), `#mio` (export/import JSON) and `#mpr` (print), `#print` (print sheet), `#kc` (hidden color probes).
 3. Script sections (search for the `/* ... */` headers):
    - helpers: `fmt` (SI units, Greek decimal comma), `ema`, `pnjlim`, `diode`, `zrev`, `bjt`, `energize`.
    - drawing helpers: `ln dot circ rc ut ah glow leads` (local units, 1 unit = 1 grid cell).
@@ -42,3 +42,14 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 
 ## Add a component
 `def('key',{n:'Όνομα',ds:'X',d:{...},pd:[...],info:'...',st(e,S){...},dr(c,e){...}})` then add `['key','Label',{preset}]` to a `PAL` group.
+
+## Features block (end of script, before `window.__ckt`)
+- State near `let els`: `redoS`, `FF` (find-fault), `clip` (copy buffer), `PR` (probes) — declared early to avoid TDZ during startup rebuild/load.
+- Undo/redo: `pushUndo` clears `redoS`; `undo`/`redo` swap via `ser`/`load`. Keys Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z.
+- Groups: `sel={k:'g',els,wires}`; palette tool `box` or Shift+drag on empty → `boxSel`; `gDrag`/`gMove` move group + attached wire ends; `copySel`/`paste(atMouse)`; Ctrl+C/V/A/D; `groupHTML` side panel.
+- Palette search `#psq` → `palFilter` (accent-insensitive `nrm`), Enter picks first tile.
+- BOM: `bomRows()` groups by type+value (lamp colour); `bomHTML()` = 2nd print page (`#pbom` checkbox).
+- PDF: `buildPdf()` draws A4 pages on canvas (`pgCanvas`, `tbl`, `fitT`), JPEG → `pdfBlob()` minimal PDF; `savePdf()` uses `claude.use('downloads')` (artifact declares `downloads`), else <a download>.
+- Multimeter: palette tool `meter`; `probeClick` (red then black), `nodeAt`, `probeRenode` (called in `rebuild`), `probeUpd` (in `step`, EMA mean/rms), `meterUI`.
+- Find the fault: `ffStart` picks a random current-carrying wire (`w.fx`, excluded from edges in `rebuild`), 2-pin element (`e.fx='open'`, skipped in stamping) or energized relay (`e.fx='coil'`, forces `s.on=0`). `ffCheck` (wire match via `chainOf`), `ffReveal`, `ffEnd`. `fx` is never serialized.
+- Tour: `TOUR` steps {s selector, h html, pre}, `tourGo(i)`; auto-start on first visit (no 'ckt-lab-1' and no 'ckt-lab-tour').
