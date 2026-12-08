@@ -77,6 +77,9 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
 .modal.open{display:flex}
 .box{background:var(--panel);border-radius:12px;padding:18px;width:min(720px,100%);max-height:92vh;overflow:auto;display:grid;gap:10px}
 .box h2{margin:0;font-size:20px}
+.lsbox{width:min(1100px,100%)}.lsg{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:16px;align-items:start}@media(max-width:800px){.lsg{grid-template-columns:1fr}.lsl{max-height:30vh}}
+.lsl{display:grid;gap:4px;max-height:70vh;overflow:auto}.lsl button{text-align:left;white-space:normal;min-height:0;padding:6px 9px}.lsc{max-height:70vh;overflow:auto}.lsc h3{margin:0 0 6px;font-size:18px}.lsc h4{margin:14px 0 4px}
+.lsq{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}.lsq p{margin:0 0 6px}.lsq .f2{align-items:center}.lsq .f2 input{width:110px}.lsm{margin-top:6px;font-size:14px}.lsm .good{color:#2b8a3e}.lsm .bad{color:#e5484d}
 .fpbox{width:min(1280px,100%)}.fpg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}@media(max-width:900px){.fpg{grid-template-columns:1fr}}
 #fpc,#fps{width:100%;display:block;border:1px solid var(--line);border-radius:8px;background:#fff;touch-action:none}#fpc{cursor:crosshair}
 .fptl{margin-top:0}.fptl button{padding:4px 10px}.f2{display:flex;gap:12px;flex-wrap:wrap}.f2 input{width:56px}
@@ -161,6 +164,7 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
   <button id="scn">Σενάρια</button>
   <button id="io">Εξαγωγή / Εισαγωγή</button>
   <button id="ffb" title="Εξάσκηση: βρες μια κρυφή βλάβη">Βρες τη βλάβη</button>
+  <button id="lsb" title="Μαθήματα βήμα-βήμα με ασκήσεις">Μαθήματα</button>
   <button id="qz" title="Ερωτήσεις πάνω στα παραδείγματα">Κουίζ</button>
   <button id="fpb" title="Βάλε φωτιστικά, πρίζες και συσκευές σε κάτοψη σπιτιού και πάρε αυτόματα γραμμές και μονογραμμικό">Κάτοψη</button>
   <button id="prn">Εκτύπωση / PDF</button>
@@ -198,6 +202,11 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
  <h2>Κουίζ</h2>
  <div id="qzb"></div>
  <div class="row"><button id="qzx">Κλείσιμο</button></div>
+</div></div>
+<div class="modal" id="mls"><div class="box lsbox">
+ <h2>Μαθήματα</h2>
+ <div class="lsg"><div class="lsl" id="lsl"></div><div class="lsc" id="lsc"></div></div>
+ <div class="row"><button id="lsx">Κλείσιμο</button></div>
 </div></div>
 <div class="modal" id="mfp"><div class="box fpbox">
  <h2>Κάτοψη εγκατάστασης</h2>
@@ -1502,6 +1511,56 @@ async function fpPdf(){const msg=$('#fpmsg');msg.textContent='Δημιουργί
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e4);msg.textContent='Το PDF κατέβηκε.';return blob}
  catch(err){msg.textContent='Δεν έγινε η δημιουργία του PDF.'}}
 $('#fppdf').onclick=fpPdf;
+/* ===== lessons: step-by-step theory + numeric exercises linked to examples ===== */
+const LSN=[
+ {t:'Τάση, ρεύμα, αντίσταση: ο νόμος του Ohm',x:0,h:'<p>Η <b>τάση</b> U (V) «σπρώχνει», το <b>ρεύμα</b> I (A) είναι η ροή φορτίων και η <b>αντίσταση</b> R (Ω) δυσκολεύει τη ροή. Ο νόμος του Ohm τα δένει: <b>U = I · R</b>, άρα I = U / R και R = U / I.</p><p>Στο παράδειγμα κλείσε τον διακόπτη και διάλεξε τη λάμπα: δες την τάση και το ρεύμα στο πλάι.</p>',
+  q:[{q:'Μπαταρία 9 V τροφοδοτεί αντίσταση 450 Ω. Πόσο ρεύμα περνά;',a:20,u:'mA',s:'I = U / R = 9 / 450 = 0,02 A = 20 mA.'},{q:'Μια λάμπα 9 V τραβά 0,333 A. Πόση είναι η αντίστασή της όταν φωτίζει;',a:27,u:'Ω',s:'R = U / I = 9 / 0,333 ≈ 27 Ω.'}]},
+ {t:'Ισχύς και ενέργεια',x:7,h:'<p>Η <b>ισχύς</b> P (W) λέει πόσο γρήγορα καταναλώνεται ενέργεια: <b>P = U · I</b>. Η <b>ενέργεια</b> που πληρώνουμε είναι ισχύς επί χρόνο: <b>E = P · t</b>, σε κιλοβατώρες (kWh).</p>',
+  q:[{q:'Λάμπα 60 W στα 230 V. Πόσο ρεύμα τραβά;',a:.261,u:'A',s:'I = P / U = 60 / 230 ≈ 0,26 A.'},{q:'Θερμοσίφωνας 4000 W δουλεύει 2 ώρες. Πόση ενέργεια καταναλώνει;',a:8,u:'kWh',s:'E = 4 kW · 2 h = 8 kWh.'},{q:'Με τιμή 0,20 € ανά kWh, πόσο κοστίζουν αυτές οι 2 ώρες;',a:1.6,u:'€',s:'8 kWh · 0,20 € = 1,60 €.'}]},
+ {t:'LED και αντίσταση σειράς',x:1,h:'<p>Το LED θέλει περίπου σταθερή τάση (≈2 V το κόκκινο) και ρεύμα 10-20 mA. Η υπόλοιπη τάση πρέπει να «πέσει» σε μια <b>αντίσταση σε σειρά</b>: <b>R = (U − U<sub>LED</sub>) / I</b>. Χωρίς αντίσταση το LED καίγεται.</p>',
+  q:[{q:'Μπαταρία 9 V, κόκκινο LED 2 V, ρεύμα 20 mA. Ποια αντίσταση χρειάζεται;',a:350,u:'Ω',s:'R = (9 − 2) / 0,02 = 350 Ω. Παίρνουμε την επόμενη τυποποιημένη, 390 Ω.'},{q:'Πόση ισχύ ζεσταίνει αυτή η αντίσταση;',a:.14,u:'W',s:'P = U · I = 7 · 0,02 = 0,14 W, οπότε αρκεί αντίσταση 1/4 W.'}]},
+ {t:'Σε σειρά και παράλληλα',x:2,h:'<p><b>Σε σειρά</b> το ρεύμα είναι ίδιο παντού και οι αντιστάσεις προστίθενται: R = R1 + R2. <b>Παράλληλα</b> η τάση είναι ίδια σε όλα και 1/R = 1/R1 + 1/R2. Στο σπίτι όλα τα φορτία είναι παράλληλα, ώστε το καθένα να παίρνει 230 V.</p>',
+  q:[{q:'Αντιστάσεις 100 Ω και 220 Ω σε σειρά. Ολική αντίσταση;',a:320,u:'Ω',s:'R = 100 + 220 = 320 Ω.'},{q:'Δύο αντιστάσεις 100 Ω παράλληλα. Ολική αντίσταση;',a:50,u:'Ω',s:'1/R = 1/100 + 1/100, άρα R = 50 Ω.'},{q:'Δύο λάμπες 12 V / 6 W (24 Ω η καθεμία) σε σειρά στα 12 V. Πόσο ρεύμα περνά;',a:.25,u:'A',s:'I = 12 / (24 + 24) = 0,25 A, δηλαδή μισό από το κανονικό: φωτίζουν αμυδρά.'}]},
+ {t:'Διαιρέτης τάσης',x:3,h:'<p>Δύο αντιστάσεις σε σειρά μοιράζουν την τάση ανάλογα με την τιμή τους: <b>U<sub>2</sub> = U · R2 / (R1 + R2)</b>. Έτσι δουλεύει και το ποτενσιόμετρο.</p>',
+  q:[{q:'9 V σε R1 = 1 kΩ και R2 = 2 kΩ. Πόση τάση έχει η R2;',a:6,u:'V',s:'U2 = 9 · 2000 / 3000 = 6 V.'},{q:'Θέλω 5 V από 12 V με R1 = 1400 Ω. Πόση πρέπει να είναι η R2;',a:1000,u:'Ω',s:'5 = 12 · R2 / (1400 + R2), άρα R2 = 1000 Ω.'}]},
+ {t:'Πυκνωτής και σταθερά χρόνου',x:4,h:'<p>Ο πυκνωτής αποθηκεύει φορτίο και φορτίζεται σταδιακά μέσα από αντίσταση. Η <b>σταθερά χρόνου τ = R · C</b> λέει πόσο γρήγορα: μετά από 1 τ φτάνει στο 63 % της τάσης και μετά από 5 τ θεωρείται γεμάτος.</p>',
+  q:[{q:'R = 1 kΩ και C = 1000 μF. Πόση είναι η σταθερά χρόνου;',a:1,u:'s',s:'τ = 1000 · 0,001 = 1 s.'},{q:'Με 9 V, πόση τάση έχει ο πυκνωτής μετά από 1 τ;',a:5.67,u:'V',s:'0,63 · 9 ≈ 5,7 V.'}]},
+ {t:'Τρανζίστορ ως διακόπτης',x:5,h:'<p>Ένα μικρό ρεύμα στη βάση (I<sub>B</sub>) ελέγχει μεγάλο ρεύμα στον συλλέκτη: <b>I<sub>C</sub> ≈ β · I<sub>B</sub></b>. Για σίγουρο «κλείσιμο» δίνουμε στη βάση αρκετά παραπάνω από το ελάχιστο.</p>',
+  q:[{q:'Θέλω I<sub>C</sub> = 20 mA με β = 100. Ποιο είναι το ελάχιστο ρεύμα βάσης;',a:.2,u:'mA',s:'I<sub>B</sub> = 20 / 100 = 0,2 mA.'}]},
+ {t:'Η εγκατάσταση του σπιτιού: L, N, PE και μικροαυτόματος',x:11,h:'<p>Η <b>φάση L</b> (καφέ) έχει τάση 230 V, ο <b>ουδέτερος N</b> (μπλε) γυρίζει το ρεύμα και η <b>γείωση PE</b> (πρασινοκίτρινο) προστατεύει. Ο διακόπτης μπαίνει πάντα στη φάση. Ο <b>μικροαυτόματος</b> κόβει όταν το ρεύμα ξεπεράσει την ονομαστική του τιμή (υπερφόρτωση) ή σε βραχυκύκλωμα.</p>',
+  q:[{q:'Θερμοσίφωνας 2000 W και κουζίνα 2000 W στην ίδια γραμμή. Πόσο ρεύμα τραβούν μαζί;',a:17.4,u:'A',s:'I = 4000 / 230 ≈ 17,4 A, πάνω από τα 10 A του αυτόματου: πέφτει από υπερφόρτωση.'}]},
+ {t:'Διακόπτες: αλέ-ρετούρ και κομιτατέρ',x:9,h:'<p>Για έλεγχο από 2 σημεία χρειάζονται <b>δύο αλέ-ρετούρ</b>. Για κάθε επιπλέον σημείο μπαίνει ένας <b>κομιτατέρ</b> ανάμεσά τους. Για πολλά σημεία είναι πιο απλός ο <b>τηλεδιακόπτης</b> με μπουτόν.</p>',
+  q:[{q:'Θέλω να ανάβω μια λάμπα από 5 σημεία με διακόπτες. Πόσους κομιτατέρ χρειάζομαι;',a:3,u:'τεμ.',s:'2 αλέ-ρετούρ στις άκρες και 5 − 2 = 3 κομιτατέρ στη μέση.'}]},
+ {t:'Γείωση και διαφορικός: προστασία ανθρώπου',x:22,h:'<p>Αν η φάση ακουμπήσει μεταλλικό σασί, η <b>γείωση</b> κρατά την τάση του χαμηλά και ο <b>διαφορικός</b> (ΡΔ) συγκρίνει το ρεύμα που πάει στη φάση με αυτό που γυρίζει στον ουδέτερο. Αν λείπουν πάνω από 30 mA, κόβει σε κλάσματα του δευτερολέπτου.</p>',
+  q:[{q:'Άνθρωπος με αντίσταση σώματος 1000 Ω ακουμπά 230 V. Πόσο ρεύμα τον διαρρέει;',a:230,u:'mA',s:'I = 230 / 1000 = 0,23 A = 230 mA: θανατηφόρο. Γι’ αυτό ο διαφορικός κόβει στα 30 mA.'},{q:'Ποιο είναι το ρεύμα διαρροής (IΔn) του διαφορικού για προστασία ανθρώπων;',a:30,u:'mA',s:'30 mA.'}]},
+ {t:'Γραμμές, καλώδια και πτώση τάσης',x:21,h:'<p>Κάθε γραμμή έχει διατομή ανάλογη με τον αυτόματο (1,5 mm² για C10, 2,5 mm² για C16-C20, 4 mm² για C25, 6 mm² για C32). Στο μακρύ καλώδιο χάνεται τάση: <b>ΔU = 2 · L · I / (56 · S)</b>. Όριο 3 % για φωτισμό και 5 % για τις υπόλοιπες γραμμές.</p><p>Δοκίμασε και την «Κάτοψη» από τη γραμμή εργαλείων.</p>',
+  q:[{q:'Γραμμή 2,5 mm², 30 m, με 16 A. Πόση είναι η πτώση τάσης σε volt;',a:6.86,u:'V',s:'ΔU = 2 · 30 · 16 / (56 · 2,5) ≈ 6,86 V.'},{q:'Πόσο τοις εκατό των 230 V είναι αυτό;',a:2.98,u:'%',s:'6,86 / 230 ≈ 3 %: μέσα στο όριο του 5 %.'}]},
+ {t:'Ο πίνακας του σπιτιού',x:21,h:'<p>Μετρητής → <b>γενικός διακόπτης</b> → <b>διαφορικός 30 mA</b> → ράγα με έναν <b>μικροαυτόματο ανά γραμμή</b>. Ο ουδέτερος και η γείωση έχουν δικές τους μπάρες. Χωριστές γραμμές για φωτισμό, πρίζες και κάθε μεγάλη συσκευή.</p>',
+  q:[{q:'Θερμοσίφωνας 4000 W και φούρνος 2000 W δουλεύουν μαζί. Πόσο ρεύμα περνά από τον γενικό;',a:26.1,u:'A',s:'I = 6000 / 230 ≈ 26 A.'}]},
+ {t:'Τριφασικός κινητήρας και ρελέ ισχύος',x:18,h:'<p>Ο τριφασικός κινητήρας τραβά ρεύμα <b>I = P / (√3 · 400 · συνφ)</b>. Το <b>ρελέ ισχύος (KM)</b> τον ανάβει με μικρό ρεύμα ελέγχου, το <b>θερμικό</b> τον προστατεύει από υπερφόρτωση. Για αλλαγή φοράς αλλάζουμε δύο φάσεις, με μανδάλωση ώστε να μην κλείσουν και τα δύο ρελέ μαζί.</p>',
+  q:[{q:'Κινητήρας 4 kW, συνφ 0,85, στα 400 V. Πόσο ρεύμα τραβά;',a:6.79,u:'A',s:'I = 4000 / (1,732 · 400 · 0,85) ≈ 6,8 A.'}]},
+ {t:'Εκκίνηση αστέρα-τριγώνου',x:19,h:'<p>Στην εκκίνηση ο κινητήρας τραβά πολύ ρεύμα. Ξεκινώντας σε <b>αστέρα (Υ)</b> κάθε τύλιγμα παίρνει 230 αντί για 400 V και το ρεύμα εκκίνησης πέφτει στο <b>1/3</b>. Μετά από λίγα δευτερόλεπτα το χρονικό τον γυρίζει σε <b>τρίγωνο (Δ)</b>.</p>',
+  q:[{q:'Σε τρίγωνο το ρεύμα εκκίνησης θα ήταν 60 A. Πόσο είναι σε αστέρα;',a:20,u:'A',s:'60 / 3 = 20 A.'}]}];
+let LP=LS('ckt-lab-ls',{d:{},c:0});if(!LP||typeof LP!=='object'||!LP.d)LP={d:{},c:0};
+const lsNum=s=>parseFloat(String(s).replace(/\s/g,'').replace(',','.'));
+function lsOk(v,a){return isFinite(v)&&Math.abs(v-a)<=Math.max(Math.abs(a)*.03,.01)}
+function lsDone(i){return LSN[i].q.every((_,j)=>LP.d[i+'.'+j])}
+function lsRender(){const i=Math.min(LP.c|0,LSN.length-1),L=LSN[i],n=LSN.filter((_,k)=>lsDone(k)).length;
+ $('#lsl').innerHTML=`<div class="small">Ολοκληρωμένα ${n} / ${LSN.length}</div>`+LSN.map((x,k)=>`<button data-l="${k}" class="${k===i?'on':''}">${lsDone(k)?'✓ ':''}${k+1}. ${esc(x.t)}</button>`).join('');
+ $('#lsc').innerHTML=`<h3>${i+1}. ${esc(L.t)}</h3>${L.h}<div class="row" style="margin-top:4px"><button data-x="${L.x}">Άνοιξε το παράδειγμα: ${esc(EX[L.x]?exN(L.x):'')}</button></div><h4>Ασκήσεις</h4>`+
+  L.q.map((q,j)=>{const k=i+'.'+j,ok=LP.d[k];return`<div class="lsq" data-q="${j}"><p>${j+1}. ${q.q}</p><div class="f2"><input type="text" inputmode="decimal" aria-label="Απάντηση" ${ok?'value="'+String(q.a).replace('.',',')+'"':''}><span>${esc(q.u)}</span><button data-c="${j}">Έλεγχος</button><button data-s="${j}">Λύση</button></div><div class="lsm">${ok?'<span class="good">Σωστό! '+q.s+'</span>':''}</div></div>`}).join('')+
+  `<div class="row"><button data-n="-1" ${i?'':'disabled'}>Προηγούμενο</button><button data-n="1" class="on" ${i<LSN.length-1?'':'disabled'}>Επόμενο μάθημα</button></div>`}
+function lsOpen(){$('#mls').classList.add('open');lsRender()}
+$('#lsb').onclick=lsOpen;$('#lsx').onclick=()=>$('#mls').classList.remove('open');
+$('#lsl').onclick=ev=>{const b=ev.target.closest('button[data-l]');if(!b)return;LP.c=+b.dataset.l;LW('ckt-lab-ls',LP);lsRender();$('#lsc').scrollTop=0};
+$('#lsc').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const i=LP.c|0,L=LSN[i];
+ if(b.dataset.x!==undefined){$('#mls').classList.remove('open');loadEx(+b.dataset.x);return}
+ if(b.dataset.n){LP.c=Math.max(0,Math.min(LSN.length-1,i+ +b.dataset.n));LW('ckt-lab-ls',LP);lsRender();$('#lsc').scrollTop=0;return}
+ const j=+(b.dataset.c??b.dataset.s),box=b.closest('.lsq'),q=L.q[j],m=box.querySelector('.lsm');
+ if(b.dataset.s!==undefined){m.innerHTML='<span>Λύση: '+q.s+'</span>';return}
+ const v=lsNum(box.querySelector('input').value);if(lsOk(v,q.a)){LP.d[i+'.'+j]=1;LW('ckt-lab-ls',LP);m.innerHTML='<span class="good">Σωστό! '+q.s+'</span>';$('#lsl').querySelectorAll('button')[i].textContent=(lsDone(i)?'✓ ':'')+(i+1)+'. '+L.t}
+ else m.innerHTML='<span class="bad">'+(isFinite(v)?'Όχι ακόμα. Ξαναδοκίμασε, ή άνοιξε το παράδειγμα και μέτρησε.':'Γράψε έναν αριθμό, π.χ. 0,25.')+'</span>'};
+$('#lsc').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('.lsq input')){const b=ev.target.closest('.lsq').querySelector('button[data-c]');b.click()}});
 /* ===== installable offline app (PWA): only when served over http(s) as a top-level page, e.g. GitHub Pages ===== */
 let instEv=null;
 (function pwa(){try{if(!/^https?:$/.test(location.protocol)||self!==top||!('serviceWorker'in navigator))return;
@@ -1510,7 +1569,7 @@ let instEv=null;
  addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();instEv=ev;$('#inst').hidden=false});
  addEventListener('appinstalled',()=>{instEv=null;$('#inst').hidden=true})}catch(_){}})();
 $('#inst').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('#inst').hidden=true};
-window.__ckt={fpCircuits,fpBuild,fpSim,fpPdf,fpRender,get FP(){return FP},set FP(v){FP=v},cabCalc,cabRows,qzStart,get QS(){return QS},QZ,redo,undo,paste,copySel,selectAll,boxSel,ffStart,ffCheck,ffEnd,get FF(){return FF},PR,probeClick,bomRows,buildPdf,palFilter,tourGo,get sel(){return sel},set sel(v){sel=v},rebuild,get wires(){return wires},T,EX,loadEx,step,get els(){return els},get topo(){return topo},Sim,flows};
+window.__ckt={LSN,lsOpen,lsOk,lsNum,fpCircuits,fpBuild,fpSim,fpPdf,fpRender,get FP(){return FP},set FP(v){FP=v},cabCalc,cabRows,qzStart,get QS(){return QS},QZ,redo,undo,paste,copySel,selectAll,boxSel,ffStart,ffCheck,ffEnd,get FF(){return FF},PR,probeClick,bomRows,buildPdf,palFilter,tourGo,get sel(){return sel},set sel(v){sel=v},rebuild,get wires(){return wires},T,EX,loadEx,step,get els(){return els},get topo(){return topo},Sim,flows};
 }
 </script>
 </body>
