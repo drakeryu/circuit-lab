@@ -8,12 +8,14 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 
 ## index.html layout (top → bottom)
 1. `<style>`: theme vars (`--ink --cv --grid --sel --band`, light/dark via `light-dark()`), layout grid `.app` = palette | stage | side; `@media(max-width:900px)` stacks; `@media print` shows only `#print` (A4 landscape sheet).
-2. Markup: `header.top` (toolbar ids: `ex` examples, `play`, `spd` speed, `flow`, `vals`, `undo`, `reset`, `clear`, `io`, `prn`), `#pal` palette, `#stage>#cv` canvas, `#side` panel, modals `#mio` (save/load JSON) and `#mpr` (print), `#print` (print sheet), `#kc` (hidden color probes).
+2. Markup: `header.top` (toolbar ids: `ex` examples, `play`, `sym` symbol view, `spd` speed, `flow`, `vals`, `undo`, `reset`, `clear`, `io`, `prn`), `#pal` palette, `#stage>#cv` canvas, `#side` panel, modals `#mio` (save/load JSON) and `#mpr` (print), `#print` (print sheet), `#kc` (hidden color probes).
 3. Script sections (search for the `/* ... */` headers):
    - helpers: `fmt` (SI units, Greek decimal comma), `ema`, `pnjlim`, `diode`, `zrev`, `bjt`, `energize`.
    - drawing helpers: `ln dot circ rc ut ah glow leads` (local units, 1 unit = 1 grid cell).
-   - `/* component types */` — `def(key,{...})` registry `T`. Type fields: `n` name, `ds` designator prefix (R,C,F,S…), `pins` [[x,y]], `pn` pin names, `box`, `lo` label offset, `d` defaults, `pd` prop defs `[key,label,unit,kind(chk|sel|rng|txt|num),opts]`, `info` (Greek teaching text), `nl` nonlinear flag, `st(e,S)` stamp, `post(e,dt)` after-step state (trips, burn, cap/ind memory), `click(e)` toggle, `status(e)`, `lb(e)` label, `paths(e)` current-dot paths `[[pts,i]]`, `dr(c,e)` draw.
-   - Types: bat ac sup res pot ldr cap ind lamp led dio zen npn pnp sw btn sw2 swx fuse mcb rcd sock load mot buz hum gnd tst am vm rel imp.
+   - `/* component types */` — `def(key,{...})` registry `T`. Type fields: `n` name, `ds` designator prefix (R,C,F,S…), `pins` [[x,y]], `pn` pin names, `box`, `lo` label offset, `d` defaults, `pd` prop defs `[key,label,unit,kind(chk|sel|rng|txt|num),opts]`, `info` (Greek teaching text), `nl` nonlinear flag, `st(e,S)` stamp, `post(e,dt)` after-step state (trips, burn, cap/ind memory), `click(e)` toggle, `status(e)`, `lb(e)` label, `paths(e)` current-dot paths `[[pts,i]]`, `dr(c,e)` IEC symbol draw, `rl(c,e)` realistic draw (set from `RL` map).
+   - Types: bat ac sup res pot ldr cap ind lamp led dio zen npn pnp sw btn sw2 swx fuse mcb rcd sock load mot buz hum gnd tst am vm rel imp; `/* extra components */`: trf (ideal transformer via controlled-source stamps) tmr (staircase timer, real seconds) pir thr pcell isrc kwh.
+   - `/* realistic drawings */`: `RL` map (photo-like parts: resistor colour bands from value, LED dome, DIN breakers, wall-switch plates, multimeter with live LCD…), helpers `rr lgr leg legs txt plate`.
+   - View mode: canvas uses `rl` by default; `symMode` (toolbar «Σύμβολα» = print preview) and print (`K.print`) use `dr` IEC symbols. `drawEl` picks.
    - `PAL` palette groups (type + preset props). `EX` examples `{g,n,s(speed),i(html),e:[[t,x,y,rot,props]],w:[[color,[[x,y]...]]]}`.
    - state: `els`, `wires` ({a,b,c}), `sel`, `tool`, `view`, `Sim`, `topo`.
    - `rebuild()` — grid points → split wires at T-junctions → union-find nets → BFS spanning tree for wire-current flows; `desig()` auto designators.
