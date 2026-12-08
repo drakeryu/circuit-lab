@@ -36,7 +36,9 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - AC shown in slow motion via `Sim.speed` (×0.02 → 50 Hz ≈ 1 cycle/s). RMS via EMA τ=40 ms sim time (`e.s.i2`, `e.s.v2`).
 - Trips: fuse/mcb rms > In; rcd rms(I_L+I_N) > IΔn; lamp burns at 3.5×W; LED burns > 80 mA.
 - Debug hook: `window.__ckt` {rebuild, wires, T, EX, loadEx, step, els, topo, Sim, flows}.
-- EX[16]/EX[17] = George's fan + thermostat + KA/KM panel. 16 = original from shared chat (backfeed 97-98 → 22-21 → KA coil makes KA/KM chatter when the thermal trips). 17 = fix with ONE red lamp: thermostat fed straight from control L, thermal 95-96 moved in series with KM coil (KA 14 → 95-96 → KM A1), red lamp fed by thermostat NC → KM 21-22 and by L → 97-98.
+- EX[16]/EX[17] = George's fan + thermostat + KA/KM panel. 16 = original from shared chat (backfeed 97-98 → 22-21 → KA coil makes KA/KM chatter when the thermal trips). 17 = final: green=running, yellow=standby, red=any fault. Control L1 taken after 3P MCB via «Ελέγχου» MCB; separate «Σήμανσης» MCB (before 3P MCB) feeds lamps. KM coil: thermostat NC → 95-96 → A1. KA = standby relay on thermostat NO; yellow from KA 11-14. Red: signal L → KA 11-12 → KM 21-22, ∥ signal L → 97-98.
+- `m3z(e)`: ka3 motor R,L; `e.s.stall` after 0.3 s of hum → locked-rotor current (Z/6, cos .35) so the thermal trips on phase loss.
+- tests/faults.js (node + playwright): 41 faults × 2 states on EX[17]; results in tests/fault-report.md.
 
 ## Add a component
 `def('key',{n:'Όνομα',ds:'X',d:{...},pd:[...],info:'...',st(e,S){...},dr(c,e){...}})` then add `['key','Label',{preset}]` to a `PAL` group.
