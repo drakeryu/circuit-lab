@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Εργαστήριο Κυκλωμάτων</title>
+<meta name="claude:search" content="Interactive educational circuit simulator in Greek. You draw electronic circuits (batteries, resistors, LEDs, capacitors, transistors) and home electrical installations (breakers, RCD, two-way and intermediate switches, sockets, lamps) on a grid, and animated dots show the direction of current computed by nodal analysis. Includes ready examples, an oscilloscope per component, and printing the drawing to PDF with a title block and legend. Similar to a breadboard or Falstad-style circuit lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ήρεμο, ακριβές εργαλείο εργαστηρίου για να μαθαίνεις
+   IDEA: το σχεδιαστήριο του ηλεκτρολόγου: τετραγωνισμένο χαρτί όπου το ρεύμα κυλά ζωντανά
+   PICTURE: ο ίδιος ο καμβάς του κυκλώματος με κινούμενα φορτία, στο μεγαλύτερο μέρος της οθόνης
+   COLOUR and TYPE: ζωηρό μπλε ζώνη, λευκό χαρτί, πορτοκαλί ρεύμα, χρώματα αγωγών L/N/PE· Fira Sans
+   LAYOUT: παλέτα αριστερά, καμβάς στο κέντρο, πάνελ ιδιοτήτων δεξιά· στοίβα κάτω από 900px */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b0f14);--panel:light-dark(#ffffff,#141a21);--ink:light-dark(#141a21,#e4e9ef);--mut:light-dark(#5b6673,#95a1ae);--line:light-dark(#d9e0e8,#26303b);--band:light-dark(#1d4fd6,#173fa9);--acc:#ff8a00;--cv:light-dark(#ffffff,#0f141a);--grid:light-dark(#e8edf3,#19212b);--sel:light-dark(#1d4fd6,#6f9bff);--k:light-dark(#2a2a2a,#aab3bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Fira Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;min-height:36px;cursor:pointer}
+button:hover{border-color:var(--sel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+button.on{background:var(--sel);color:#fff;border-color:var(--sel)}
+select,input[type=number],input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
+.top{background:var(--band);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand b{font-size:21px;display:block;line-height:1.1}
+.brand span{font-size:13px;opacity:.85}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+.bar button,.bar select{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);color:#fff}
+.bar button.on{background:#fff;color:var(--band)}
+.bar select option,.bar select optgroup{color:#141a21;background:#fff}
+.bar label{display:flex;gap:6px;align-items:center;font-size:13px}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:214px minmax(0,1fr) 330px}
+.pal{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px}
+.pal h4{margin:12px 2px 6px;font-size:13px;color:var(--mut);font-weight:500}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wc{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 4px;font-size:12px;line-height:1.2;text-align:center}
+.tile canvas{width:80px;height:46px}
+.tile.on{background:light-dark(#e6edff,#1b2b55);color:inherit;border-color:var(--sel)}
+.stage{position:relative;min-height:0;background:var(--cv)}
+.stage canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.ov{position:absolute;display:flex;gap:6px;flex-wrap:wrap}
+.zoom{top:10px;right:10px}.zoom button{min-width:40px}
+.legend{left:10px;bottom:10px;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;align-items:center;max-width:calc(100% - 20px)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.hint{left:10px;top:10px;font-size:13px;color:var(--mut);background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:8px;padding:4px 10px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);font-size:13px;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}
+.side{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px 16px}
+.side h2{font-size:20px;margin:0 0 6px;line-height:1.15}
+.side h3{font-size:14px;margin:16px 0 6px;color:var(--mut);font-weight:500}
+.side p{margin:6px 0}
+.info{color:var(--mut)}
+.props{display:grid;gap:8px}
+.props label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.props label.ck{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.props input[type=checkbox]{width:20px;height:20px}
+.props .u{display:flex;gap:6px;align-items:center;color:var(--ink)}
+.props .u input{flex:1}
+.rd{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-variant-numeric:tabular-nums}
+.rd b{font-weight:500;text-align:right;white-space:nowrap}
+.st{margin-top:6px;padding:6px 10px;border-radius:8px;background:light-dark(#f1f4f8,#1b232c);font-size:14px}
+.st.bad{background:#e5484d;color:#fff}
+.scope{position:relative;height:130px;border:1px solid var(--line);border-radius:8px;background:var(--cv)}
+.scope canvas{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:13px;color:var(--mut)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.side ul{padding-left:18px;margin:6px 0}.side li{margin:3px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.open{display:flex}
+.box{background:var(--panel);border-radius:12px;padding:18px;width:min(720px,100%);max-height:92vh;overflow:auto;display:grid;gap:10px}
+.box h2{margin:0;font-size:20px}
+.box textarea{width:100%;min-height:200px;font:13px/1.4 ui-monospace,monospace;background:var(--cv);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.box .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.box .f label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.box img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff}
+#print{display:none}
+@media(max-width:900px){
+ body{display:block;height:auto}
+ .app{display:block}
+ .pal{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:10px;overflow-x:auto;padding:8px}
+ .pal>div,.pal>label{flex:none}
+ .pal h4{display:none}
+ .grid{display:flex;gap:6px}
+ .tools{display:flex;flex-direction:column}
+ .tile{width:84px}
+ .stage{height:62vh}
+ .hint{display:none}
+ .side{border-left:0;border-top:1px solid var(--line)}
+ button,select,input[type=number],input[type=text]{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ body{display:block;background:#fff;color:#000}
+ .top,.app,.modal{display:none!important}
+ #print{display:block;color:#000;font:11px/1.35 "Fira Sans",sans-serif}
+ #print .sheet{border:1.5px solid #000;padding:4mm;display:grid;grid-template-columns:1fr 62mm;gap:4mm;height:190mm}
+ #print .dw{border:1px solid #000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+ #print .dw img{max-width:100%;max-height:100%}
+ #print .col{display:flex;flex-direction:column;gap:3mm;min-height:0}
+ #print table{width:100%;border-collapse:collapse}
+ #print td,#print th{border:1px solid #000;padding:1mm 1.5mm;text-align:left;vertical-align:top}
+ #print th{font-weight:700;background:#eee}
+ #print .leg{flex:none}
+ #print .tb{margin-top:auto}
+ #print .tb td:first-child{width:22mm;font-weight:700}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><b>Εργαστήριο Κυκλωμάτων</b><span>Σχεδίασε, κλείσε τον διακόπτη και δες το ρεύμα να κυλά</span></div>
+ <div class="bar">
+  <select id="ex" aria-label="Παραδείγματα"></select>
+  <button id="play" class="on" title="Διάστημα">Παύση</button>
+  <label>Χρόνος <select id="spd"><option value="1">×1 πραγματικός</option><option value="0.2">×0,2</option><option value="0.05">×0,05</option><option value="0.02">×0,02 αργή κίνηση</option><option value="0.005">×0,005 πολύ αργά</option></select></label>
+  <button id="flow">Φορά: συμβατική</button>
+  <button id="vals">Ενδείξεις</button>
+  <button id="undo">Αναίρεση</button>
+  <button id="reset">Επανεκκίνηση</button>
+  <button id="clear">Νέο</button>
+  <button id="io">Αποθήκευση</button>
+  <button id="prn">Εκτύπωση / PDF</button>
+ </div>
+</header>
+<main class="app">
+ <aside class="pal" id="pal"></aside>
+ <section class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="ov hint" id="hint"></div>
+  <div class="ov zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit">Προσαρμογή</button></div>
+  <div class="ov legend" id="legend"></div>
+  <div class="tip" id="tip"></div>
+ </section>
+ <aside class="side" id="side"></aside>
+</main>
+<div class="modal" id="mio"><div class="box">
+ <h2>Αποθήκευση και φόρτωση</h2>
+ <p class="small">Το κύκλωμα αποθηκεύεται αυτόματα σε αυτόν τον browser. Για να το κρατήσεις αλλού, αντίγραψε το κείμενο. Για να φορτώσεις, επικόλλησε κείμενο και πάτησε «Φόρτωση».</p>
+ <textarea id="iot" spellcheck="false"></textarea>
+ <div class="row"><button id="iocp">Αντιγραφή</button><button id="iold">Φόρτωση</button><button id="iox">Κλείσιμο</button><span class="small" id="iomsg"></span></div>
+</div></div>
+<div class="modal" id="mpr"><div class="box">
+ <h2>Εκτύπωση ηλεκτρολογικού σχεδίου</h2>
+ <div class="f">
+  <label>Τίτλος σχεδίου<input type="text" id="pt"></label>
+  <label>Έργο / Χώρος<input type="text" id="pj" placeholder="π.χ. Κατοικία, ισόγειο"></label>
+  <label>Σχεδίασε<input type="text" id="pa"></label>
+  <label>Αρ. σχεδίου<input type="text" id="pn" value="Η-01"></label>
+ </div>
+ <img id="pimg" alt="Προεπισκόπηση σχεδίου">
+ <p class="small">Το σχέδιο τυπώνεται σε A4 οριζόντια, ασπρόμαυρο, με κωδικούς εξαρτημάτων (R1, F1, S1…), υπόμνημα και πινακίδα. Στο παράθυρο εκτύπωσης διάλεξε «Αποθήκευση ως PDF». Αν η εκτύπωση δεν ανοίξει εδώ, άνοιξε το αρχείο index.html απευθείας στον browser σου.</p>
+ <div class="row"><button id="pgo" class="on">Εκτύπωση</button><button id="px">Κλείσιμο</button></div>
+</div></div>
+<div id="print"></div>
+<span id="kc" style="display:none"><i data-c="ink" style="color:var(--ink)"></i><i data-c="mut" style="color:var(--mut)"></i><i data-c="cv" style="color:var(--cv)"></i><i data-c="grid" style="color:var(--grid)"></i><i data-c="sel" style="color:var(--sel)"></i><i data-c="k" style="color:var(--k)"></i><i data-c="panel" style="color:var(--panel)"></i></span>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),cx=cv.getContext('2d');
+const Vt=0.02585,SP=1;
+const LEDC={'κόκκινο':[1.8,'#ff3030'],'κίτρινο':[2.0,'#ffd000'],'πράσινο':[2.1,'#22dd55'],'μπλε':[3.0,'#3b8bff'],'λευκό':[3.0,'#f4f4ff']};
+const WC={L:'#8b5a2b',N:'#2b6cdf',PE:'#2e9e3e'};
+const WCN={'':'Αυτόματο',L:'Φάση L (καφέ)',N:'Ουδέτερος N (μπλε)',PE:'Γείωση PE (πρασινοκίτρινο)',K:'Επιστροφή (μαύρο)'};
+let K={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function num(v){return Number(v.toPrecision(3)).toString().replace('.',',')}
+function fmt(x,u){if(!isFinite(x))return '—';const a=Math.abs(x);if(a<1e-12)return '0 '+u;for(const[m,s]of[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ']])if(a>=m*.9995)return num(x/m)+' '+s+u;return num(x/1e-9)+' n'+u}
+const ema=(o,x,dt,tau)=>o+(x-o)*(1-Math.exp(-dt/tau));
+const safeExp=x=>x>80?Math.exp(80)*(1+x-80):Math.exp(x);
+function pnjlim(vn,vo,vt,vc){if(vn>vc&&Math.abs(vn-vo)>2*vt){if(vo>0){const a=1+(vn-vo)/vt;vn=a>0?vo+vt*Math.log(a):vc}else vn=vt*Math.log(vn/vt)}return vn}
+function diode(e,S,ka,kk,Is,vt,key){let vd=S.V(ka)-S.V(kk);if(!S.m){const vc=vt*Math.log(vt/(Math.SQRT2*Is)),l=pnjlim(vd,e.s[key]||0,vt,vc);if(l!==vd)S.lim=1;e.s[key]=vd=l}else vd=e.s[key]||0;const ex=safeExp(vd/vt),I=Is*(ex-1),g=Is*ex/vt+1e-12;S.g(ka,kk,g);S.i(ka,kk,I-g*vd)}
+function zrev(e,S,ka,kk,Is,vt,Vz){let u=S.V(kk)-S.V(ka)-Vz;if(!S.m){const vc=vt*Math.log(vt/(Math.SQRT2*Is)),l=pnjlim(u,e.s.z??-Vz,vt,vc);if(l!==u)S.lim=1;e.s.z=u=l}else u=e.s.z??-Vz;const I=Is*safeExp(u/vt),g=I/vt+1e-12;S.g(kk,ka,g);S.i(kk,ka,I-g*(u+Vz))}
+function bjt(e,S,p){const Is=1e-14,BF=Math.max(1,e.p.b),BR=1;let be=p*(S.V(0)-S.V(2)),bc=p*(S.V(0)-S.V(1));
+ if(!S.m){const vc=Vt*Math.log(Vt/(Math.SQRT2*Is)),a=pnjlim(be,e.s.be||0,Vt,vc),c=pnjlim(bc,e.s.bc||0,Vt,vc);if(a!==be||c!==bc)S.lim=1;be=e.s.be=a;bc=e.s.bc=c}else{be=e.s.be||0;bc=e.s.bc||0}
+ const ef=safeExp(be/Vt),er=safeExp(bc/Vt),IF=Is*(ef-1),IR=Is*(er-1),gF=Is*ef/Vt+1e-12,gR=Is*er/Vt+1e-12;
+ const ic=IF-IR*(1+1/BR),ib=IF/BF+IR/BR,dcb=gF,dcc=-gR*(1+1/BR),dbb=gF/BF,dbc=gR/BR;
+ for(const[k,I0,dbe,dbcc]of[[0,ib,dbb,dbc],[1,ic,dcb,dcc],[2,-(ic+ib),-(dcb+dbb),-(dcc+dbc)]]){S.a(k,0,dbe+dbcc);S.a(k,2,-dbe);S.a(k,1,-dbcc);S.c(k,p*(I0-dbe*be-dbcc*bc))}}
+function energize(e,dt){const on=Math.abs(e.I[0])>e.p.A/1000;let rise=false;if(on){e.s.hold=0;if(!e.s.on){e.s.on=1;rise=true}}else if(e.s.on){e.s.hold=(e.s.hold||0)+dt;if(e.s.hold>.015)e.s.on=0}return rise}
+const rms=e=>Math.sqrt(e.s.i2||0);
+
+/* drawing helpers (local units) */
+function ln(c,p){c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.stroke()}
+function dot(c,x,y,r){c.beginPath();c.arc(x,y,r||.13,0,7);c.fill()}
+function circ(c,x,y,r,f){c.beginPath();c.arc(x,y,r,0,7);if(f){const o=c.fillStyle;c.fillStyle=f;c.fill();c.fillStyle=o}c.stroke()}
+function rc(c,x,y,w,h,f){if(f){const o=c.fillStyle;c.fillStyle=f;c.fillRect(x,y,w,h);c.fillStyle=o}c.strokeRect(x,y,w,h)}
+function ut(c,e,s,x,y,sz,col){c.save();c.translate(x,y);c.rotate(-e.r*Math.PI/2);c.fillStyle=col||K.ink;c.font=`500 ${sz}px "Fira Sans",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,0);c.restore()}
+function ah(c,x1,y1,x2,y2,s){const a=Math.atan2(y2-y1,x2-x1);s=s||.32;c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-s*Math.cos(a-.45),y2-s*Math.sin(a-.45));c.lineTo(x2-s*Math.cos(a+.45),y2-s*Math.sin(a+.45));c.closePath();c.fill()}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function glow(c,x,y,r,col,a){if(K.print||a<.03)return;a=Math.min(1,a);const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,hexA(col,.85*a));g.addColorStop(1,hexA(col,0));const o=c.fillStyle;c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.fillStyle=o}
+const leads=(c,a)=>{ln(c,[[-2,0],[-a,0]]);ln(c,[[a,0],[2,0]])};
+
+/* component types */
+const T={};
+function def(k,o){o.k=k;o.pins=o.pins||[[-2,0],[2,0]];o.box=o.box||[-2,-1,2,1];o.d=o.d||{};o.pd=o.pd||[];T[k]=o}
+def('bat',{n:'Μπαταρία',ds:'G',d:{V:9,r:.5},pd:[['V','Τάση','V'],['r','Εσωτερική αντίσταση','Ω']],
+ info:'Πηγή συνεχούς τάσης (DC). Το ρεύμα βγαίνει από τον θετικό πόλο (+, η μακριά πλάκα), περνά από το κύκλωμα και επιστρέφει στον αρνητικό. Η εσωτερική αντίσταση περιορίζει το ρεύμα βραχυκύκλωσης.',
+ st(e,S){const g=1/Math.max(e.p.r,.001);S.g(0,1,g);S.i(0,1,-e.p.V*g)},lb:e=>fmt(e.p.V,'V'),
+ dr(c,e){ln(c,[[-2,0],[-.25,0]]);ln(c,[[.25,0],[2,0]]);c.lineWidth=.12;ln(c,[[-.25,-1],[-.25,1]]);c.lineWidth=.32;ln(c,[[.25,-.5],[.25,.5]]);c.lineWidth=.1;ut(c,e,'+',-.85,-.75,.8)}});
+def('ac',{n:'Πηγή AC',ds:'G',d:{V:12,f:50,r:.5},pd:[['V','Τάση (rms)','V'],['f','Συχνότητα','Hz'],['r','Εσωτερική αντίσταση','Ω']],
+ info:'Πηγή εναλλασσόμενης τάσης: η πολικότητα αλλάζει συνεχώς, οπότε και η φορά του ρεύματος αντιστρέφεται κάθε μισή περίοδο. Βάλε αργή κίνηση για να το δεις.',
+ st(e,S){const g=1/Math.max(e.p.r,.001),v=e.p.V*Math.SQRT2*Math.sin(2*Math.PI*e.p.f*S.t);S.g(0,1,g);S.i(0,1,-v*g)},lb:e=>fmt(e.p.V,'V')+' ~ '+e.p.f+' Hz',
+ dr(c,e){ln(c,[[-2,0],[-1,0]]);ln(c,[[1,0],[2,0]]);circ(c,0,0,1,K.cv);c.beginPath();for(let i=0;i<=24;i++){const x=-.6+1.2*i/24,y=-.38*Math.sin(Math.PI*2*i/24);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}});
+def('sup',{n:'Παροχή 230V',ds:'Π',pins:[[2,-2],[2,0],[2,2]],pn:['L','N','PE'],box:[-2,-3,2,3],lo:[0,3.7],d:{V:230,f:50},pd:[['V','Τάση (rms)','V'],['f','Συχνότητα','Hz']],
+ info:'Η παροχή του σπιτιού (σύστημα TN): φάση L με 230 V rms, ουδέτερος N και γείωση PE. Ο ουδέτερος είναι γειωμένος στον μετασχηματιστή της γειτονιάς, γι’ αυτό η φάση έχει τάση και ως προς τη γη.',
+ st(e,S){const g=1/.3,v=e.p.V*Math.SQRT2*Math.sin(2*Math.PI*e.p.f*S.t);S.g(0,1,g);S.i(0,1,-v*g);S.g(1,-1,1e3);S.g(2,-1,1e3)},lb:e=>fmt(e.p.V,'V')+' ~',
+ paths:e=>[[[[2,-2],[1.2,-2]],e.I[0]],[[[2,0],[1.2,0]],e.I[1]],[[[2,2],[1.2,2]],e.I[2]]],
+ dr(c,e){rc(c,-1.8,-2.8,3,5.6,K.panel);for(const y of[-2,0,2])ln(c,[[1.2,y],[2,y]]);ut(c,e,'L',.6,-2,.75,K.print?K.ink:WC.L);ut(c,e,'N',.6,0,.75,K.print?K.ink:WC.N);ut(c,e,'PE',.5,2,.62,K.print?K.ink:WC.PE);ut(c,e,'~',-.75,-.6,1.5);ln(c,[[-.75,1],[-.75,1.6]]);ln(c,[[-1.25,1.6],[-.25,1.6]]);ln(c,[[-1.05,1.9],[-.45,1.9]]);ln(c,[[-.85,2.2],[-.65,2.2]])}});
+def('res',{n:'Αντίσταση',ds:'R',d:{R:220},pd:[['R','Αντίσταση','Ω']],
+ info:'Περιορίζει το ρεύμα και μετατρέπει ενέργεια σε θερμότητα. Νόμος του Ohm: I = V / R.',
+ st(e,S){S.g(0,1,1/Math.max(e.p.R,1e-3))},lb:e=>fmt(e.p.R,'Ω'),dr(c){leads(c,1.2);rc(c,-1.2,-.45,2.4,.9,K.cv)}});
+def('pot',{n:'Ποτενσιόμετρο',ds:'RP',pins:[[-2,0],[2,0],[0,-2]],pn:['Άκρο 1','Άκρο 2','Δρομέας'],box:[-2,-2,2,1],d:{R:10000,pos:50},pd:[['R','Συνολική αντίσταση','Ω'],['pos','Θέση δρομέα','%','rng']],
+ info:'Μεταβλητή αντίσταση με τρίτο ακροδέκτη (δρομέα). Λειτουργεί ως ρυθμιζόμενος διαιρέτης τάσης, π.χ. ρύθμιση έντασης ήχου ή φωτεινότητας.',
+ st(e,S){const a=Math.max(1,e.p.R*e.p.pos/100),b=Math.max(1,e.p.R*(1-e.p.pos/100));S.g(0,2,1/a);S.g(2,1,1/b)},lb:e=>fmt(e.p.R,'Ω'),
+ paths(e){const x=-1.2+2.4*e.p.pos/100;return[[[[-2,0],[x,0]],e.I[0]],[[[2,0],[x,0]],e.I[1]],[[[0,-2],[0,-1.4],[x,-1.4],[x,-.45]],e.I[2]]]},
+ dr(c,e){leads(c,1.2);rc(c,-1.2,-.45,2.4,.9,K.cv);const x=-1.2+2.4*e.p.pos/100;ln(c,[[0,-2],[0,-1.4],[x,-1.4],[x,-.75]]);ah(c,x,-1.4,x,-.47)}});
+def('ldr',{n:'Φωτοαντίσταση (LDR)',ds:'RL',d:{L:50},pd:[['L','Φωτισμός','%','rng']],
+ info:'Η αντίστασή της μειώνεται όσο περισσότερο φως πέφτει πάνω της (από ~200 kΩ στο σκοτάδι έως ~500 Ω σε δυνατό φως). Χρησιμοποιείται σε φωτοκύτταρα.',
+ R:e=>2e5/(1+4*e.p.L),st(e,S){S.g(0,1,1/T.ldr.R(e))},lb:e=>fmt(T.ldr.R(e),'Ω'),
+ dr(c){leads(c,1.2);rc(c,-1.2,-.45,2.4,.9,K.cv);ln(c,[[-1.3,-1.7],[-.6,-.8]]);ah(c,-1.3,-1.7,-.55,-.72,.28);ln(c,[[-.5,-1.9],[.2,-1]]);ah(c,-.5,-1.9,.25,-.92,.28)}});
+def('cap',{n:'Πυκνωτής',ds:'C',d:{C:100},pd:[['C','Χωρητικότητα','µF']],
+ info:'Αποθηκεύει φορτίο ανάμεσα σε δύο πλάκες. Όταν φορτίζει ή εκφορτίζει περνά ρεύμα· όταν γεμίσει, σε DC δεν περνά πια ρεύμα. Σε AC «περνά» ρεύμα επειδή συνεχώς φορτίζει και εκφορτίζει.',
+ st(e,S){const G=e.p.C*1e-6/S.dt;S.g(0,1,G);S.i(0,1,-G*(e.s.vc||0))},post(e){e.s.vc=e.s.vi},lb:e=>fmt(e.p.C*1e-6,'F'),
+ paths:e=>[[[[-2,0],[-.3,0]],e.I[0]],[[[.3,0],[2,0]],e.I[0]]],
+ dr(c){ln(c,[[-2,0],[-.25,0]]);ln(c,[[.25,0],[2,0]]);c.lineWidth=.16;ln(c,[[-.25,-.9],[-.25,.9]]);ln(c,[[.25,-.9],[.25,.9]]);c.lineWidth=.1}});
+def('ind',{n:'Πηνίο',ds:'L',d:{L:100},pd:[['L','Αυτεπαγωγή','mH']],
+ info:'Αποθηκεύει ενέργεια σε μαγνητικό πεδίο και αντιστέκεται σε κάθε απότομη αλλαγή του ρεύματος. Σε DC, μετά από λίγο, συμπεριφέρεται σαν απλό σύρμα.',
+ st(e,S){const G=S.dt/(Math.max(e.p.L,1e-3)*1e-3);S.g(0,1,G);S.i(0,1,e.s.il||0)},post(e){e.s.il=e.I[0]},lb:e=>fmt(e.p.L*1e-3,'H'),
+ dr(c){leads(c,1.2);c.beginPath();for(let k=0;k<4;k++){c.moveTo(-1.2+.6*k,0);c.arc(-.9+.6*k,0,.3,Math.PI,0)}c.stroke()}});
+def('lamp',{n:'Λάμπα',ds:'E',d:{V:12,W:5},pd:[['V','Ονομαστική τάση','V'],['W','Ισχύς','W']],
+ info:'Το νήμα της λάμπας ζεσταίνεται από το ρεύμα και φωτίζει. Η φωτεινότητα εξαρτάται από την ισχύ P = V·I. Αν της δώσεις πολύ μεγαλύτερη τάση από την ονομαστική, καίγεται.',
+ R:e=>e.p.V*e.p.V/Math.max(e.p.W,1e-3),st(e,S){if(!e.s.b)S.g(0,1,1/T.lamp.R(e))},
+ post(e,dt){e.s.pf=ema(e.s.pf||0,e.s.vi*e.I[0],dt,.03);if(e.s.pf>3.5*e.p.W)e.s.b=1},click(e){if(e.s.b){e.s.b=0;e.s.pf=0;return 1}},
+ status:e=>e.s.b?'Κάηκε! Πάτησέ τη για αντικατάσταση.':'',lb:e=>e.p.V+' V '+fmt(e.p.W,'W'),
+ dr(c,e){leads(c,.9);const a=(e.s.pf||0)/e.p.W;if(!e.s.b)glow(c,0,0,2.4,'#ffd23f',a);circ(c,0,0,.9,!K.print&&!e.s.b&&a>.05?hexA('#ffd23f',Math.min(1,.25+a)):K.cv);if(e.s.b){c.strokeStyle=K.mut;ln(c,[[-.64,-.64],[-.1,-.1]]);ln(c,[[.64,.64],[.15,.05]]);ln(c,[[.64,-.64],[.1,-.1]])}else{ln(c,[[-.64,-.64],[.64,.64]]);ln(c,[[.64,-.64],[-.64,.64]])}}});
+const ledIs=col=>.02/Math.exp((LEDC[col]||LEDC['κόκκινο'])[0]/(2*Vt));
+def('led',{n:'LED',ds:'D',nl:1,pn:['Άνοδος','Κάθοδος'],d:{c:'κόκκινο'},pd:[['c','Χρώμα','','sel',Object.keys(LEDC)]],
+ info:'Δίοδος που εκπέμπει φως. Άγει μόνο από την άνοδο (τρίγωνο) προς την κάθοδο (γραμμή). Χρειάζεται αντίσταση σε σειρά για να μείνει το ρεύμα κοντά στα 20 mA, αλλιώς καίγεται.',
+ st(e,S){if(!e.s.b)diode(e,S,0,1,ledIs(e.p.c),2*Vt,'d');S.g(0,1,1e-9)},post(e){if(e.I[0]>.08)e.s.b=1},click(e){if(e.s.b){e.s.b=0;e.s.d=0;return 1}},
+ status:e=>e.s.b?'Κάηκε από υπερβολικό ρεύμα! Πάτησέ το για αντικατάσταση.':'',lb:e=>e.p.c,
+ dr(c,e){leads(c,.55);const col=(LEDC[e.p.c]||LEDC['κόκκινο'])[1],a=e.s.b?0:Math.max(0,e.I[0])/.02;glow(c,0,0,2,col,a);c.beginPath();c.moveTo(-.55,-.6);c.lineTo(-.55,.6);c.lineTo(.5,0);c.closePath();c.fillStyle=!K.print&&a>.05?col:K.cv;c.fill();c.stroke();c.fillStyle=K.ink;ln(c,[[.5,-.6],[.5,.6]]);ln(c,[[.1,-.75],[.6,-1.3]]);ah(c,.1,-.75,.68,-1.38,.25);ln(c,[[.5,-.55],[1,-1.1]]);ah(c,.5,-.55,1.08,-1.18,.25);if(e.s.b){c.strokeStyle='#e5484d';ln(c,[[-.8,-.8],[.8,.8]]);ln(c,[[.8,-.8],[-.8,.8]])}}});
+const dioDr=(c,z)=>{leads(c,.55);c.beginPath();c.moveTo(-.55,-.6);c.lineTo(-.55,.6);c.lineTo(.5,0);c.closePath();c.fill();if(z)ln(c,[[.3,-.8],[.5,-.6],[.5,.6],[.7,.8]]);else ln(c,[[.5,-.6],[.5,.6]])};
+def('dio',{n:'Δίοδος',ds:'D',nl:1,pn:['Άνοδος','Κάθοδος'],info:'Αφήνει το ρεύμα να περάσει μόνο προς μία φορά (από άνοδο σε κάθοδο), με πτώση τάσης περίπου 0,7 V. Χρησιμοποιείται στην ανόρθωση AC σε DC.',
+ st(e,S){diode(e,S,0,1,1e-14,Vt,'d');S.g(0,1,1e-9)},lb:()=>'',dr(c){dioDr(c,0)}});
+def('zen',{n:'Δίοδος Zener',ds:'D',nl:1,pn:['Άνοδος','Κάθοδος'],d:{Vz:5.1},pd:[['Vz','Τάση Zener','V']],info:'Σαν απλή δίοδος, αλλά ανάστροφα άγει όταν η τάση φτάσει την τάση Zener. Έτσι κρατά σταθερή τάση (σταθεροποιητής).',
+ st(e,S){diode(e,S,0,1,1e-14,Vt,'d');zrev(e,S,0,1,1e-14,Vt,Math.max(.5,e.p.Vz));S.g(0,1,1e-9)},lb:e=>fmt(e.p.Vz,'V'),dr(c){dioDr(c,1)}});
+const bjtDr=(c,e,p)=>{circ(c,.3,0,1.2,K.cv);ln(c,[[-2,0],[-.35,0]]);c.lineWidth=.18;ln(c,[[-.35,-.7],[-.35,.7]]);c.lineWidth=.1;ln(c,[[-.35,-.35],[1,-1.05],[1,-2]]);ln(c,[[-.35,.35],[1,1.05],[1,2]]);if(p>0)ah(c,-.35,.35,.85,.97);else ah(c,1,1.05,-.2,.43)};
+const bjtP=e=>[[[[-2,0],[-.35,0],[1,1.05],[1,2]],e.I[0]],[[[1,-2],[1,-1.05],[-.35,-.35],[-.35,.35],[1,1.05],[1,2]],e.I[1]]];
+def('npn',{n:'Τρανζίστορ NPN',ds:'Q',nl:1,pins:[[-2,0],[1,-2],[1,2]],pn:['Βάση','Συλλέκτης','Εκπομπός'],box:[-2,-2,1.6,2],d:{b:100},pd:[['b','Ενίσχυση β','']],
+ info:'Ένα μικρό ρεύμα στη βάση επιτρέπει ένα πολύ μεγαλύτερο ρεύμα από τον συλλέκτη στον εκπομπό (περίπου β φορές). Δουλεύει ως ενισχυτής ή ως ηλεκτρονικός διακόπτης.',
+ st(e,S){bjt(e,S,1)},lb:()=>'',paths:bjtP,dr(c,e){bjtDr(c,e,1)}});
+def('pnp',{n:'Τρανζίστορ PNP',ds:'Q',nl:1,pins:[[-2,0],[1,-2],[1,2]],pn:['Βάση','Συλλέκτης','Εκπομπός'],box:[-2,-2,1.6,2],d:{b:100},pd:[['b','Ενίσχυση β','']],
+ info:'Το «αντίστροφο» του NPN: άγει όταν η βάση είναι χαμηλότερα από τον εκπομπό, και το ρεύμα ρέει από τον εκπομπό προς τον συλλέκτη.',
+ st(e,S){bjt(e,S,-1)},lb:()=>'',paths:bjtP,dr(c,e){bjtDr(c,e,-1)}});
+def('sw',{n:'Διακόπτης',ds:'S',d:{on:0},pd:[['on','Κλειστός','','chk']],info:'Ανοίγει ή κλείνει το κύκλωμα. Στις εγκαταστάσεις ο διακόπτης μπαίνει πάντα στη φάση (L). Πάτησέ τον για να αλλάξει θέση.',
+ st(e,S){if(e.p.on)S.g(0,1,1e3)},click(e){e.p.on=e.p.on?0:1;return 1},lb:e=>e.p.on?'κλειστός':'ανοιχτός',
+ dr(c,e){ln(c,[[-2,0],[-1,0]]);ln(c,[[1,0],[2,0]]);dot(c,-1,0);dot(c,1,0);ln(c,[[-1,0],e.p.on?[1,0]:[.75,-.9]])}});
+def('btn',{n:'Μπουτόν',ds:'S',info:'Κλείνει το κύκλωμα μόνο όσο το κρατάς πατημένο (κανονικά ανοιχτό). Κράτα το πατημένο με το ποντίκι ή το δάχτυλο.',
+ st(e,S){if(e.s.on)S.g(0,1,1e3)},lb:e=>e.s.on?'πατημένο':'',
+ dr(c,e){ln(c,[[-2,0],[-1,0]]);ln(c,[[1,0],[2,0]]);dot(c,-1,0);dot(c,1,0);const y=e.s.on?-.15:-.7;ln(c,[[-1.15,y],[1.15,y]]);ln(c,[[0,y],[0,y-.65]]);ln(c,[[-.4,y-.65],[.4,y-.65]])}});
+def('sw2',{n:'Διακόπτης αλέ-ρετούρ',ds:'S',pins:[[-2,0],[2,-1],[2,1]],pn:['Κοινό','Επαφή 1','Επαφή 2'],box:[-2,-1.6,2,1.6],d:{pos:0},pd:[['pos','Θέση στην επαφή 2','','chk']],
+ info:'Διακόπτης αλλαγής: συνδέει τον κοινό ακροδέκτη είτε με τη μία είτε με την άλλη επαφή. Δύο τέτοιοι ελέγχουν μία λάμπα από δύο σημεία.',
+ st(e,S){S.g(0,1+(e.p.pos?1:0),1e3)},click(e){e.p.pos=e.p.pos?0:1;return 1},lb:()=>'',
+ paths(e){const y=e.p.pos?1:-1;return[[[[-2,0],[-1,0],[1,y],[2,y]],e.I[0]]]},
+ dr(c,e){ln(c,[[-2,0],[-1,0]]);ln(c,[[1,-1],[2,-1]]);ln(c,[[1,1],[2,1]]);dot(c,-1,0);dot(c,1,-1);dot(c,1,1);ln(c,[[-1,0],[.9,e.p.pos?.9:-.9]])}});
+def('swx',{n:'Διακόπτης κομιτατέρ',ds:'S',pins:[[-2,-1],[-2,1],[2,-1],[2,1]],box:[-2,-1.6,2,1.6],d:{x:0},pd:[['x','Χιαστί θέση','','chk']],
+ info:'Ενδιάμεσος διακόπτης (μεσαίος). Μπαίνει ανάμεσα σε δύο αλέ-ρετούρ και χιάζει τα δύο καλώδια, ώστε να ελέγχεις τη λάμπα από τρία ή περισσότερα σημεία.',
+ st(e,S){if(e.p.x){S.g(0,3,1e3);S.g(1,2,1e3)}else{S.g(0,2,1e3);S.g(1,3,1e3)}},click(e){e.p.x=e.p.x?0:1;return 1},lb:()=>'',
+ paths:e=>e.p.x?[[[[-2,-1],[-1,-1],[1,1],[2,1]],e.I[0]],[[[-2,1],[-1,1],[1,-1],[2,-1]],e.I[1]]]:[[[[-2,-1],[2,-1]],e.I[0]],[[[-2,1],[2,1]],e.I[1]]],
+ dr(c,e){for(const y of[-1,1]){ln(c,[[-2,y],[-1,y]]);ln(c,[[1,y],[2,y]]);dot(c,-1,y);dot(c,1,y)}if(e.p.x){ln(c,[[-1,-1],[1,1]]);ln(c,[[-1,1],[1,-1]])}else{ln(c,[[-1,-1],[1,-1]]);ln(c,[[-1,1],[1,1]])}c.setLineDash([.2,.2]);c.strokeRect(-1.4,-1.5,2.8,3);c.setLineDash([])}});
+def('fuse',{n:'Ασφάλεια τήξεως',ds:'F',d:{A:1},pd:[['A','Ονομαστικό ρεύμα','A']],
+ info:'Ένα λεπτό σύρμα που λιώνει όταν το ρεύμα ξεπεράσει την ονομαστική τιμή, ανοίγοντας το κύκλωμα. Πρέπει να αντικατασταθεί (πάτησέ την).',
+ st(e,S){if(!e.s.b)S.g(0,1,100)},post(e){if(rms(e)>e.p.A)e.s.b=1},click(e){if(e.s.b){e.s.b=0;e.s.i2=0;return 1}},
+ status:e=>e.s.b?'Κάηκε η ασφάλεια (υπερένταση). Πάτησέ τη για αντικατάσταση.':'',lb:e=>fmt(e.p.A,'A'),
+ dr(c,e){leads(c,1.1);rc(c,-1.1,-.38,2.2,.76,K.cv);if(e.s.b){c.strokeStyle='#e5484d';ln(c,[[-1.1,0],[-.3,.15]]);ln(c,[[1.1,0],[.3,-.15]])}else ln(c,[[-1.1,0],[1.1,0]])}});
+def('mcb',{n:'Μικροαυτόματος (MCB)',ds:'F',d:{A:10,on:1},pd:[['A','Ονομαστικό ρεύμα','A'],['on','Οπλισμένος','','chk']],
+ info:'Ασφαλειοδιακόπτης. Προστατεύει το καλώδιο: «πέφτει» όταν το ρεύμα ξεπεράσει την ονομαστική τιμή (υπερφόρτωση) ή σε βραχυκύκλωμα. Δεν χρειάζεται αλλαγή, απλώς τον ξανασηκώνεις.',
+ st(e,S){if(e.p.on)S.g(0,1,1e3)},post(e){if(e.p.on&&rms(e)>e.p.A){e.p.on=0;e.s.tr=1}},click(e){e.p.on=e.p.on?0:1;e.s.tr=0;e.s.i2=0;return 1},
+ status:e=>e.s.tr?'Έπεσε από υπερένταση ή βραχυκύκλωμα! Πάτησέ τον για επανόπλιση.':e.p.on?'Οπλισμένος':'Κατεβασμένος',lb:e=>'C'+e.p.A+' A',
+ dr(c,e){leads(c,1.2);rc(c,-1.2,-.85,2.4,1.7,K.cv);ln(c,[[-1.2,0],[-.6,0]]);ln(c,[[.6,0],[1.2,0]]);dot(c,-.6,0,.11);dot(c,.6,0,.11);ln(c,[[-.6,0],e.p.on?[.55,-.08]:[.3,-.65]]);const o=c.fillStyle;c.fillStyle=K.print?K.cv:(e.p.on?'#2e9e3e':'#e5484d');c.fillRect(-.25,-.8,.5,.22);c.fillStyle=o;c.beginPath();c.arc(0,.45,.22,Math.PI,0);c.stroke()}});
+def('rcd',{n:'Διαφορικός (ΡΔ)',ds:'F',pins:[[-2,-1],[-2,1],[2,-1],[2,1]],pn:['L είσοδος','N είσοδος','L έξοδος','N έξοδος'],box:[-2,-1.9,2,1.9],lo:[0,2.6],d:{mA:30,on:1},pd:[['mA','Ευαισθησία','mA'],['on','Οπλισμένος','','chk']],
+ info:'Ρελέ διαρροής. Συγκρίνει το ρεύμα που πηγαίνει από τη φάση με αυτό που επιστρέφει από τον ουδέτερο. Αν διαφέρουν πάνω από 30 mA, σημαίνει ότι ρεύμα διαρρέει στη γη (ίσως μέσα από άνθρωπο) και πέφτει αμέσως. Σώζει ζωές.',
+ st(e,S){if(e.p.on){S.g(0,2,1e3);S.g(1,3,1e3)}},post(e,dt){const d=e.I[0]+e.I[1];e.s.d2=ema(e.s.d2||0,d*d,dt,.04);if(e.p.on&&Math.sqrt(e.s.d2)>e.p.mA/1000){e.p.on=0;e.s.tr=1}},
+ click(e){e.p.on=e.p.on?0:1;e.s.tr=0;e.s.d2=0;return 1},status:e=>e.s.tr?'Έπεσε: διαρροή ρεύματος προς τη γη! Πάτησέ τον για επανόπλιση.':e.p.on?'Οπλισμένος':'Κατεβασμένος',
+ lb:e=>'ΔI '+e.p.mA+' mA',paths:e=>[[[[-2,-1],[2,-1]],e.I[0]],[[[-2,1],[2,1]],e.I[1]]],
+ dr(c,e){rc(c,-1.4,-1.8,2.8,3.6,K.cv);for(const y of[-1,1]){ln(c,[[-2,y],[-.1,y]]);ln(c,[[.8,y],[2,y]]);dot(c,-.1,y,.11);dot(c,.8,y,.11);ln(c,[[-.1,y],e.p.on?[.75,y-.08]:[.55,y-.6]])}c.beginPath();c.ellipse(-.85,0,.28,1.45,0,0,7);c.stroke();ut(c,e,'ΔI',.35,0,.55);const o=c.fillStyle;c.fillStyle=K.print?K.cv:(e.p.on?'#2e9e3e':'#e5484d');c.fillRect(-.3,-1.75,.6,.22);c.fillStyle=o}});
+def('sock',{n:'Πρίζα σούκο',ds:'X',pins:[[-2,-2],[-2,0],[-2,2]],pn:['L','N','PE'],box:[-2,-2.7,2,2.7],lo:[.4,3.4],d:{W:1000,leak:0},pd:[['W','Συσκευή στην πρίζα (0 = καμία)','W'],['leak','Βλάβη: διαρροή στο μεταλλικό σασί','','chk']],
+ info:'Πρίζα με φάση (L), ουδέτερο (N) και γείωση (PE, οι μεταλλικές λαβές). Η γείωση οδηγεί στη γη το ρεύμα μιας βλάβης ώστε να πέσει ο διαφορικός πριν κάποιος πάθει ηλεκτροπληξία.',
+ st(e,S){if(e.p.W>0)S.g(0,1,e.p.W/52900);if(e.p.leak)S.g(0,2,1/2000)},lb:e=>e.p.W>0?fmt(e.p.W,'W'):'χωρίς συσκευή',status:e=>e.p.leak?'Η συσκευή έχει διαρροή προς το σασί (γείωση).':'',
+ paths:e=>[[[[-2,-2],[-1,-2]],e.I[0]],[[[-2,0],[-1,0]],e.I[1]],[[[-2,2],[-1,2]],e.I[2]]],
+ dr(c,e){for(const y of[-2,0,2])ln(c,[[-2,y],[-1,y]]);rc(c,-1,-2.6,2.8,5.2,K.cv);circ(c,.4,0,1.2);dot(c,.4,-.45,.17);dot(c,.4,.45,.17);c.lineWidth=.16;ln(c,[[-.85,-.35],[-.85,.35]]);ln(c,[[1.65,-.35],[1.65,.35]]);c.lineWidth=.1;if(e.p.leak)ut(c,e,'!',1.4,-2,.9,'#e5484d')}});
+def('load',{n:'Συσκευή (ωμικό φορτίο)',ds:'E',d:{V:230,W:2000},pd:[['W','Ισχύς','W'],['V','Ονομαστική τάση','V']],
+ info:'Θερμοσίφωνας, κουζίνα, σίδερο: αντίσταση που ζεσταίνεται. Ρεύμα I = P / V, π.χ. 2000 W / 230 V ≈ 8,7 A.',
+ st(e,S){S.g(0,1,Math.max(e.p.W,1e-3)/(e.p.V*e.p.V))},post(e,dt){e.s.pf=ema(e.s.pf||0,e.s.vi*e.I[0],dt,.05)},lb:e=>fmt(e.p.W,'W'),
+ dr(c,e){leads(c,1.2);const a=(e.s.pf||0)/e.p.W;glow(c,0,0,1.8,'#ff4d1a',a*.8);rc(c,-1.2,-.7,2.4,1.4,K.cv);if(!K.print&&a>.05)c.strokeStyle=hexA('#ff4d1a',Math.min(1,.4+a));ln(c,[[-.9,0],[-.6,-.4],[-.3,.4],[0,-.4],[.3,.4],[.6,-.4],[.9,0]])}});
+def('mot',{n:'Κινητήρας',ds:'M',d:{R:10},pd:[['R','Αντίσταση τυλίγματος','Ω']],info:'Μετατρέπει ηλεκτρική ενέργεια σε κίνηση. Η φορά περιστροφής αλλάζει αν αντιστρέψεις τη φορά του ρεύματος.',
+ st(e,S){S.g(0,1,1/Math.max(e.p.R,.01))},lb:e=>fmt(e.p.R,'Ω'),
+ dr(c,e){leads(c,.9);circ(c,0,0,.9,K.cv);ut(c,e,'M',0,0,.9);const a=e.s.a||0;dot(c,.62*Math.cos(a),.62*Math.sin(a),.12)}});
+def('buz',{n:'Βομβητής',ds:'B',d:{R:200},pd:[['R','Αντίσταση','Ω']],info:'Παράγει ήχο όταν τον διαρρέει ρεύμα. Χρησιμοποιείται σε κουδούνια και συναγερμούς.',
+ st(e,S){S.g(0,1,1/Math.max(e.p.R,.01))},lb:()=>'',
+ dr(c,e){ln(c,[[-2,0],[-.7,0],[-.7,.35]]);ln(c,[[2,0],[.7,0],[.7,.35]]);c.beginPath();c.moveTo(-.8,.35);c.lineTo(.8,.35);c.arc(0,.35,.8,0,Math.PI,true);c.closePath();const o=c.fillStyle;c.fillStyle=K.cv;c.fill();c.fillStyle=o;c.stroke();if(!K.print&&Math.abs(e.I[0])>.005){c.strokeStyle=K.sel;for(const r of[1.1,1.5]){c.beginPath();c.arc(0,.35,r,-2.3,-.85);c.stroke()}}}});
+def('hum',{n:'Άνθρωπος (επαφή)',ds:'H',pins:[[2,0]],box:[-1.4,-2.6,2,2.2],lo:[-.3,2.9],d:{touch:0,R:1000},pd:[['touch','Αγγίζει τον αγωγό','','chk'],['R','Αντίσταση σώματος','Ω']],
+ info:'Ένας άνθρωπος που πατά στο έδαφος και αγγίζει έναν αγωγό. Το σώμα έχει περίπου 1000 Ω. Πάνω από 30 mA το ρεύμα είναι επικίνδυνο για τη ζωή. Πάτησέ τον για να αγγίξει.',
+ st(e,S){if(e.p.touch)S.g(0,-1,1/Math.max(e.p.R,1))},click(e){e.p.touch=e.p.touch?0:1;return 1},
+ status:e=>{const i=rms(e);return !e.p.touch?'Δεν αγγίζει':i<5e-4?'Ασφαλές':i<.01?'Αισθητό τίναγμα':i<.03?'Πόνος και σύσπαση μυών':'ΚΙΝΔΥΝΟΣ ΖΩΗΣ (πάνω από 30 mA)'},lb:e=>e.p.touch?fmt(rms(e),'A'):'',
+ paths:e=>[[[[2,0],[.6,-.3],[-.4,-.9],[-.4,1.3],[-.4,1.9]],e.I[0]]],
+ dr(c,e){const i=rms(e);c.strokeStyle=c.fillStyle=K.print?K.ink:(e.p.touch&&i>.03?'#e5484d':e.p.touch&&i>.005?'#e8890c':K.ink);c.lineWidth=.14;circ(c,-.4,-1.95,.42,K.cv);ln(c,[[-.4,-1.5],[-.4,.5]]);ln(c,[[-.4,.5],[-.95,1.6]]);ln(c,[[-.4,.5],[.15,1.6]]);ln(c,[[-.4,-.9],[-1.2,-.1]]);ln(c,e.p.touch?[[-.4,-.9],[.6,-.3],[2,0]]:[[-.4,-.9],[.5,-.2],[1.1,.4]]);c.lineWidth=.1;c.strokeStyle=K.ink;ln(c,[[-1.4,1.75],[.6,1.75]]);for(let x=-1.3;x<.6;x+=.4)ln(c,[[x,1.75],[x-.25,2.05]])}});
+def('gnd',{n:'Γείωση',ds:'',pins:[[0,0]],box:[-1,-.3,1,1.4],lo:[1.3,.6],info:'Σύνδεση με τη γη (σημείο αναφοράς 0 V). Οι τάσεις μετριούνται ως προς αυτήν. Στις εγκαταστάσεις, οι μεταλλικές επιφάνειες γειώνονται για ασφάλεια.',
+ st(e,S){S.g(0,-1,1e4)},lb:()=>'',paths:e=>[[[[0,0],[0,.6]],e.I[0]]],
+ dr(c){ln(c,[[0,0],[0,.6]]);ln(c,[[-.8,.6],[.8,.6]]);ln(c,[[-.5,.9],[.5,.9]]);ln(c,[[-.2,1.2],[.2,1.2]])}});
+def('tst',{n:'Δοκιμαστικό κατσαβίδι',ds:'T',pins:[[0,2]],box:[-.6,-2.3,.6,2],lo:[1.6,0],info:'Ανάβει όταν η μύτη του ακουμπά αγωγό με τάση ως προς τη γη, δηλαδή τη φάση. Ο ουδέτερος και η γείωση δεν το ανάβουν. Έτσι βρίσκεις ποιο καλώδιο είναι η φάση.',
+ st(e,S){S.g(0,-1,1e-6)},status:e=>Math.sqrt(e.s.v2||0)>60?'Ανάβει: εδώ υπάρχει φάση':'Δεν ανάβει',lb:()=>'',paths:()=>[],
+ dr(c,e){const on=Math.sqrt(e.s.v2||0)>60;ln(c,[[0,2],[0,.7]]);rc(c,-.4,-2.2,.8,2.9,K.cv);glow(c,0,-.5,1.2,'#ff6a00',on?1:0);circ(c,0,-.5,.25,!K.print&&on?'#ff6a00':K.cv)}});
+def('am',{n:'Αμπερόμετρο',ds:'P',meter:1,info:'Μετρά το ρεύμα. Συνδέεται σε σειρά, ώστε όλο το ρεύμα να περνά μέσα από αυτό (έχει σχεδόν μηδενική αντίσταση). Σε AC δείχνει την ενεργό τιμή (rms).',
+ st(e,S){S.g(0,1,1e3)},lb:e=>fmt(topo.ac?rms(e):e.I[0],'A'),dr(c,e){leads(c,.9);circ(c,0,0,.9,K.cv);ut(c,e,'A',0,0,.95)}});
+def('vm',{n:'Βολτόμετρο',ds:'P',meter:1,info:'Μετρά την τάση (διαφορά δυναμικού) ανάμεσα σε δύο σημεία. Συνδέεται παράλληλα και έχει πολύ μεγάλη αντίσταση, ώστε να μην επηρεάζει το κύκλωμα.',
+ st(e,S){S.g(0,1,1e-7)},lb:e=>fmt(topo.ac?Math.sqrt(e.s.v2||0):e.s.vi||0,'V'),dr(c,e){leads(c,.9);circ(c,0,0,.9,K.cv);ut(c,e,'V',0,0,.95)}});
+const relDr=(c,e,imp)=>{ln(c,[[-2,-1],[-1,-1],[-1,-.6]]);ln(c,[[-2,1],[-1,1],[-1,.6]]);rc(c,-1.4,-.6,.8,1.2,K.cv);if(imp)ln(c,[[-1.4,.6],[-.6,-.6]]);ln(c,[[2,-1],[1,-1],[1,-.55]]);ln(c,[[2,1],[1,1],[1,.55]]);const on=imp?e.s.st:e.s.on;ln(c,[[1,.55],on?[1.08,-.5]:[.45,-.45]]);c.setLineDash([.18,.18]);ln(c,[[-.6,0],[on?1.04:.72,0]]);c.setLineDash([])};
+const relP=e=>[[[[-2,-1],[-1,-1],[-1,1],[-2,1]],e.I[0]],[[[2,-1],[1,-1],[1,1],[2,1]],e.I[2]]];
+def('rel',{n:'Ρελέ',ds:'K',pins:[[-2,-1],[-2,1],[2,-1],[2,1]],pn:['Πηνίο 1','Πηνίο 2','Κοινό','NO'],box:[-2,-1.6,2,1.6],d:{R:400,A:20},pd:[['R','Αντίσταση πηνίου','Ω'],['A','Ρεύμα έλξης','mA']],
+ info:'Ηλεκτρομαγνητικός διακόπτης: όταν περνά ρεύμα από το πηνίο, ο μαγνήτης τραβά την επαφή και κλείνει ένα άλλο κύκλωμα. Έτσι ένα μικρό ρεύμα ελέγχει ένα μεγάλο (π.χ. ρελέ ισχύος, ρελέ κινητήρα).',
+ st(e,S){S.g(0,1,1/Math.max(e.p.R,1));if(e.s.on)S.g(2,3,1e3)},post(e,dt){energize(e,dt)},status:e=>e.s.on?'Οπλισμένο: η επαφή είναι κλειστή':'Ηρεμία: η επαφή είναι ανοιχτή',lb:()=>'',paths:relP,dr(c,e){relDr(c,e,0)}});
+def('imp',{n:'Τηλεδιακόπτης',ds:'K',pins:[[-2,-1],[-2,1],[2,-1],[2,1]],pn:['Πηνίο 1','Πηνίο 2','Κοινό','NO'],box:[-2,-1.6,2,1.6],d:{R:4600,A:20},pd:[['R','Αντίσταση πηνίου','Ω'],['A','Ρεύμα έλξης','mA']],
+ info:'Ρελέ που αλλάζει κατάσταση (ανάβει/σβήνει) με κάθε παλμό στο πηνίο του. Με απλά μπουτόν από όσα σημεία θέλεις ελέγχεις την ίδια λάμπα, π.χ. σε μακρύ διάδρομο ή σκάλα.',
+ st(e,S){S.g(0,1,1/Math.max(e.p.R,1));if(e.s.st)S.g(2,3,1e3)},post(e,dt){if(energize(e,dt))e.s.st=e.s.st?0:1},status:e=>e.s.st?'Επαφή κλειστή (αναμμένο)':'Επαφή ανοιχτή (σβηστό)',lb:()=>'',paths:relP,dr(c,e){relDr(c,e,1)}});
+const GEN=['n','Ετικέτα (π.χ. Κουζίνα)','','txt'];
+
+/* palette */
+const PAL=[
+ ['Πηγές',[['bat','Μπαταρία 9V'],['bat','Μπαταρία 1,5V',{V:1.5,r:.2}],['ac','Πηγή AC 12V']]],
+ ['Εγκατάσταση',[['sup','Παροχή 230V'],['mcb','Μικροαυτόματος'],['rcd','Διαφορικός (ΡΔ)'],['fuse','Ασφάλεια τήξεως',{A:10}],['sw','Διακόπτης'],['sw2','Αλέ-ρετούρ'],['swx','Κομιτατέρ'],['btn','Μπουτόν'],['imp','Τηλεδιακόπτης'],['lamp','Λάμπα 230V',{V:230,W:60}],['sock','Πρίζα σούκο'],['load','Συσκευή 2000W'],['gnd','Γείωση'],['hum','Άνθρωπος'],['tst','Δοκιμαστικό']]],
+ ['Ηλεκτρονικά',[['res','Αντίσταση'],['pot','Ποτενσιόμετρο'],['ldr','Φωτοαντίσταση'],['cap','Πυκνωτής'],['ind','Πηνίο'],['dio','Δίοδος'],['zen','Zener'],['led','LED κόκκινο'],['led','LED πράσινο',{c:'πράσινο'}],['led','LED μπλε',{c:'μπλε'}],['npn','Τρανζίστορ NPN'],['pnp','Τρανζίστορ PNP'],['rel','Ρελέ']]],
+ ['Φορτία',[['lamp','Λαμπάκι 12V'],['mot','Κινητήρας'],['buz','Βομβητής']]],
+ ['Όργανα',[['am','Αμπερόμετρο'],['vm','Βολτόμετρο']]]];
+
+/* examples */
+const EX=[
+ {g:'Ηλεκτρονικά',n:'Απλό κύκλωμα',s:1,i:'<p>Η μπαταρία σπρώχνει ρεύμα μόνο όταν υπάρχει <b>κλειστή διαδρομή</b>. Πάτησε τον διακόπτη: το κύκλωμα κλείνει και οι πορτοκαλί τελείες δείχνουν το ρεύμα να βγαίνει από το + και να επιστρέφει στο −.</p><ul><li>Άλλαξε τη φορά σε «ηλεκτρόνια» από πάνω: κινούνται ανάποδα.</li><li>Βάλε στη μπαταρία 24 V: η λάμπα καίγεται.</li></ul>',
+  e:[['bat',5,10,1,{V:9}],['sw',10,6,0,{on:0}],['lamp',16,10,1,{V:9,W:3}]],w:[['',[[5,8],[5,6],[8,6]]],['',[[12,6],[16,6],[16,8]]],['',[[16,12],[16,14],[5,14],[5,12]]]]},
+ {g:'Ηλεκτρονικά',n:'LED με αντίσταση',s:1,i:'<p>Το LED χρειάζεται αντίσταση σε σειρά. Ρεύμα I = (9 − 1,8) / 330 ≈ 22 mA, όπως δείχνει το αμπερόμετρο.</p><ul><li>Βάλε την αντίσταση στα 10 Ω: το LED καίγεται.</li><li>Επίλεξε το LED και πάτα R για να το γυρίσεις ανάποδα: δεν ανάβει, γιατί άγει μόνο προς μία φορά.</li></ul>',
+  e:[['bat',4,10,1,{V:9}],['sw',8,6,0,{on:1}],['res',14,6,0,{R:330}],['led',20,6,0,{c:'κόκκινο'}],['am',14,14,2,{}]],w:[['',[[4,8],[4,6],[6,6]]],['',[[10,6],[12,6]]],['',[[16,6],[18,6]]],['',[[22,6],[24,6],[24,14],[16,14]]],['',[[12,14],[4,14],[4,12]]]]},
+ {g:'Ηλεκτρονικά',n:'Σε σειρά και παράλληλα',s:1,i:'<p>Αριστερά: δύο λάμπες <b>σε σειρά</b> μοιράζονται την τάση (6 V η καθεμία) και φωτίζουν αμυδρά, με το ίδιο ρεύμα. Δεξιά: <b>παράλληλα</b> κάθε λάμπα παίρνει όλα τα 12 V και το ρεύμα μοιράζεται στους κλάδους.</p><ul><li>Επίλεξε μια λάμπα για να δεις τάση, ρεύμα και ισχύ.</li><li>Σβήσε μια λάμπα της σειράς (Delete): σβήνει και η άλλη.</li></ul>',
+  e:[['bat',3,9,1,{V:12}],['lamp',8,4,0,{V:12,W:6}],['lamp',14,4,0,{V:12,W:6}],['bat',24,9,1,{V:12}],['lamp',30,9,1,{V:12,W:6}],['lamp',36,9,1,{V:12,W:6}]],
+  w:[['',[[3,7],[3,4],[6,4]]],['',[[10,4],[12,4]]],['',[[16,4],[18,4],[18,14],[3,14],[3,11]]],['',[[24,7],[24,4],[36,4],[36,7]]],['',[[30,4],[30,7]]],['',[[24,11],[24,14],[36,14],[36,11]]],['',[[30,14],[30,11]]]]},
+ {g:'Ηλεκτρονικά',n:'Διαιρέτης τάσης',s:1,i:'<p>Δύο αντιστάσεις σε σειρά χωρίζουν την τάση ανάλογα με την τιμή τους: V = 9 × 2k / (1k + 2k) = 6 V. Δεξιά, το ποτενσιόμετρο είναι ένας <b>ρυθμιζόμενος</b> διαιρέτης.</p><ul><li>Επίλεξε το ποτενσιόμετρο και μετακίνησε τον δρομέα.</li></ul>',
+  e:[['bat',3,10,1,{V:9}],['res',12,7,1,{R:1000}],['res',12,13,1,{R:2000}],['vm',18,13,1,{}],['pot',26,10,1,{R:10000,pos:50}],['vm',32,13,1,{}]],
+  w:[['',[[3,8],[3,3],[12,3],[12,5]]],['',[[12,9],[12,11]]],['',[[12,15],[12,17],[3,17],[3,12]]],['',[[12,10],[18,10],[18,11]]],['',[[12,16],[18,16],[18,15]]],['',[[12,3],[26,3],[26,8]]],['',[[26,12],[26,17],[12,17]]],['',[[28,10],[32,10],[32,11]]],['',[[32,15],[32,17],[26,17]]]]},
+ {g:'Ηλεκτρονικά',n:'Φόρτιση πυκνωτή',s:1,i:'<p>Πάτησε τον διακόπτη αλλαγής: ο πυκνωτής φορτίζει από τη μπαταρία μέσα από 1 kΩ (σταθερά χρόνου τ = R·C = 1 s). Γύρισέ τον πίσω: ο πυκνωτής εκφορτίζεται μέσα από το LED, που σβήνει σιγά σιγά.</p><ul><li>Επίλεξε τον πυκνωτή για να δεις την καμπύλη στον παλμογράφο.</li></ul>',
+  e:[['bat',3,10,1,{V:9}],['sw2',8,5,2,{pos:0}],['res',14,5,0,{R:1000}],['cap',18,9,1,{C:1000}],['led',6,10,1,{c:'κόκκινο'}]],
+  w:[['',[[3,8],[3,4],[6,4]]],['',[[10,5],[12,5]]],['',[[16,5],[18,5],[18,7]]],['',[[18,11],[18,14],[3,14],[3,12]]],['',[[6,6],[6,8]]],['',[[6,12],[6,14]]]]},
+ {g:'Ηλεκτρονικά',n:'Τρανζίστορ ως διακόπτης',s:1,i:'<p>Ένα μικρό ρεύμα βάσης (≈ 0,8 mA) ελέγχει ένα μεγαλύτερο ρεύμα συλλέκτη (≈ 15 mA). <b>Κράτα πατημένο</b> το μπουτόν: το τρανζίστορ άγει και το LED ανάβει.</p><ul><li>Δες τις δύο διαδρομές ρεύματος που ενώνονται στον εκπομπό.</li></ul>',
+  e:[['bat',3,10,1,{V:9}],['res',16,6,1,{R:470}],['led',16,11,1,{c:'πράσινο'}],['npn',15,16,0,{b:100}],['res',9,16,0,{R:10000}],['btn',7,10,1,{}]],
+  w:[['',[[3,8],[3,3],[16,3],[16,4]]],['',[[16,8],[16,9]]],['',[[16,13],[16,14]]],['',[[16,18],[16,20],[3,20],[3,12]]],['',[[11,16],[13,16]]],['',[[7,3],[7,8]]],['',[[7,12],[7,16]]]]},
+ {g:'Ηλεκτρονικά',n:'Ανόρθωση με γέφυρα διόδων',s:.02,i:'<p>Η εναλλασσόμενη τάση αλλάζει φορά κάθε μισή περίοδο. Οι τέσσερις δίοδοι στέλνουν το ρεύμα <b>πάντα με την ίδια φορά</b> στη λάμπα (ανόρθωση πλήρους κύματος). Σε αργή κίνηση δες ποιο ζευγάρι διόδων άγει κάθε φορά.</p><ul><li>Άνοιξε τον διακόπτη του πυκνωτή για να δεις την τάση χωρίς εξομάλυνση (επίλεξε τη λάμπα, δες τον παλμογράφο).</li></ul>',
+  e:[['dio',8,5,3,{}],['dio',8,13,3,{}],['dio',12,5,3,{}],['dio',12,13,3,{}],['ac',10,9,0,{V:12,f:50}],['sw',17,6,1,{on:1}],['cap',17,12,1,{C:2200}],['lamp',22,10,1,{V:12,W:5}]],
+  w:[['',[[8,7],[8,11]]],['',[[12,7],[12,11]]],['',[[8,3],[22,3],[22,8]]],['',[[8,15],[8,17],[22,17],[22,12]]],['',[[12,15],[12,17]]],['',[[17,3],[17,4]]],['',[[17,8],[17,10]]],['',[[17,14],[17,17]]]]},
+ {g:'Εγκαταστάσεις',n:'Φωτισμός με απλό διακόπτη',s:.02,i:'<p>Η <b>φάση</b> (καφέ) περνά από τον μικροαυτόματο και τον διακόπτη και φτάνει στη λάμπα· ο <b>ουδέτερος</b> (μπλε) επιστρέφει. Ο διακόπτης διακόπτει πάντα τη φάση, ώστε η λάμπα να μην έχει τάση όταν είναι σβηστή.</p><ul><li>Σε AC το ρεύμα αλλάζει φορά 100 φορές το δευτερόλεπτο· εδώ το βλέπεις σε αργή κίνηση.</li><li>Βάλε ένα δοκιμαστικό σε κάθε καλώδιο για να βρεις τη φάση.</li></ul>',
+  e:[['sup',3,8,0,{}],['mcb',9,6,0,{A:10}],['sw',15,6,0,{on:0}],['lamp',21,9,1,{V:230,W:60}]],w:[['L',[[5,6],[7,6]]],['L',[[11,6],[13,6]]],['K',[[17,6],[21,6],[21,7]]],['N',[[5,8],[6,8],[6,13],[21,13],[21,11]]]]},
+ {g:'Εγκαταστάσεις',n:'Αλέ-ρετούρ (δύο σημεία)',s:.02,i:'<p>Δύο διακόπτες αλλαγής ελέγχουν την ίδια λάμπα από δύο σημεία, π.χ. αρχή και τέλος διαδρόμου. Τα δύο μαύρα καλώδια ανάμεσά τους είναι τα «αλέ-ρετούρ». Η λάμπα ανάβει όταν και οι δύο διακόπτες δείχνουν στο ίδιο καλώδιο.</p><ul><li>Πάτησε εναλλάξ τους δύο διακόπτες.</li></ul>',
+  e:[['sup',3,8,0,{}],['mcb',9,6,0,{A:10}],['sw2',15,6,0,{pos:0}],['sw2',23,6,2,{pos:0}],['lamp',29,9,1,{V:230,W:60}]],
+  w:[['L',[[5,6],[7,6]]],['L',[[11,6],[13,6]]],['K',[[17,5],[21,5]]],['K',[[17,7],[21,7]]],['K',[[25,6],[29,6],[29,7]]],['N',[[5,8],[6,8],[6,13],[29,13],[29,11]]]]},
+ {g:'Εγκαταστάσεις',n:'Κομιτατέρ (τρία σημεία)',s:.02,i:'<p>Για τρία ή περισσότερα σημεία μπαίνει ένας <b>κομιτατέρ</b> ανάμεσα στους δύο αλέ-ρετούρ. Χιάζει τα δύο καλώδια, οπότε οποιοσδήποτε διακόπτης αλλάζει την κατάσταση της λάμπας.</p>',
+  e:[['sup',3,8,0,{}],['mcb',9,6,0,{A:10}],['sw2',15,6,0,{pos:0}],['swx',21,6,0,{x:0}],['sw2',29,6,2,{pos:0}],['lamp',35,9,1,{V:230,W:60}]],
+  w:[['L',[[5,6],[7,6]]],['L',[[11,6],[13,6]]],['K',[[17,5],[19,5]]],['K',[[17,7],[19,7]]],['K',[[23,5],[27,5]]],['K',[[23,7],[27,7]]],['K',[[31,6],[35,6],[35,7]]],['N',[[5,8],[6,8],[6,13],[35,13],[35,11]]]]},
+ {g:'Εγκαταστάσεις',n:'Πρίζα με διαφορικό (ΡΔ)',s:.02,i:'<p>Ο διαφορικός συγκρίνει το ρεύμα της φάσης με αυτό του ουδετέρου. Αν λείπουν πάνω από 30 mA, που σημαίνει ότι διαρρέουν προς τη γη, πέφτει.</p><ul><li>Πάτησε τον άνθρωπο για να αγγίξει τη φάση: ~230 mA περνούν από το σώμα και ο ΡΔ πέφτει αμέσως.</li><li>Ή ενεργοποίησε τη «διαρροή» στην πρίζα.</li><li>Ο μικροαυτόματος μόνος του δεν θα έπεφτε: 0,23 A δεν είναι υπερένταση γι’ αυτόν.</li></ul>',
+  e:[['sup',3,8,0,{}],['rcd',10,7,0,{mA:30}],['mcb',16,6,0,{A:16}],['sock',24,8,0,{W:1000,leak:0}],['hum',18,3,0,{touch:0}]],
+  w:[['L',[[5,6],[8,6]]],['N',[[5,8],[8,8]]],['L',[[12,6],[14,6]]],['L',[[18,6],[22,6]]],['N',[[12,8],[22,8]]],['PE',[[5,10],[22,10]]],['',[[20,3],[20,6]]]]},
+ {g:'Εγκαταστάσεις',n:'Υπερφόρτωση και βραχυκύκλωμα',s:.02,i:'<p>Ο μικροαυτόματος 10 A προστατεύει το καλώδιο. Ένας θερμοσίφωνας 2000 W τραβά 8,7 A.</p><ul><li>Κλείσε τον διακόπτη της κουζίνας: 17,4 A συνολικά και ο αυτόματος πέφτει (υπερφόρτωση).</li><li>Ο διακόπτης «Βραχυκύκλωμα» ενώνει φάση με ουδέτερο: εκατοντάδες αμπέρ, άμεση πτώση.</li><li>Πάτησε τον αυτόματο για να τον ξανασηκώσεις.</li></ul>',
+  e:[['sup',3,8,0,{}],['mcb',9,6,0,{A:10}],['sw',13,9,1,{on:0,n:'Βραχυκύκλωμα'}],['load',17,9,1,{V:230,W:2000,n:'Θερμοσίφωνας'}],['sw',21,8,1,{on:0}],['load',21,13,1,{V:230,W:2000,n:'Κουζίνα'}]],
+  w:[['L',[[5,6],[7,6]]],['L',[[11,6],[21,6]]],['L',[[13,6],[13,7]]],['L',[[17,6],[17,7]]],['K',[[21,10],[21,11]]],['N',[[5,8],[6,8],[6,17],[21,17]]],['N',[[17,11],[17,17]]],['N',[[21,15],[21,17]]],['N',[[13,11],[13,17]]]]},
+ {g:'Εγκαταστάσεις',n:'Τηλεδιακόπτης με μπουτόν',s:.02,i:'<p>Ο τηλεδιακόπτης αλλάζει κατάσταση με κάθε παλμό στο πηνίο του. Με απλά μπουτόν, από όσα σημεία θέλεις, ανάβεις και σβήνεις την ίδια λάμπα.</p><ul><li>Κράτα πατημένο ένα μπουτόν για μια στιγμή και άφησέ το.</li></ul>',
+  e:[['sup',3,8,0,{}],['mcb',9,6,0,{A:10}],['btn',15,9,1,{}],['btn',19,9,1,{}],['imp',25,14,0,{R:4600,A:20}],['lamp',31,17,1,{V:230,W:60}]],
+  w:[['L',[[5,6],[7,6]]],['L',[[11,6],[27,6],[27,13]]],['K',[[15,6],[15,7]]],['K',[[19,6],[19,7]]],['K',[[15,11],[15,13],[23,13]]],['K',[[19,11],[19,13]]],['K',[[27,15],[31,15]]],['N',[[5,8],[6,8],[6,21],[31,21],[31,19]]],['N',[[23,15],[23,21]]]]}];
+
+/* state */
+let els=[],wires=[],sel=null,tool={k:'select'},wcol='',flowE=false,showVals=false,exi=0,undoS=[];
+const view={ox:0,oy:0,z:22,W:0,H:0,dpr:1,needFit:true};
+const Sim={t:0,v:new Float64Array(0),run:true,speed:1,sc:[],scNext:0};
+let topo={P:[],edges:[],order:[],N:0,nl:false,ac:false,gnd:false},A=new Float64Array(0),B=new Float64Array(0);
+const rot=(q,r)=>r===1?[-q[1],q[0]]:r===2?[-q[0],-q[1]]:r===3?[q[1],-q[0]]:[q[0],q[1]];
+const wp=(e,q)=>{const p=rot(q,e.r);return[e.x+p[0],e.y+p[1]]};
+function mk(t,x,y,r,p){return{t,x,y,r:r||0,p:Object.assign({},T[t].d,p||{}),s:{},I:T[t].pins.map(()=>0),ph:[]}}
+function ser(){return JSON.stringify({v:1,e:els.map(e=>[e.t,e.x,e.y,e.r,e.p]),w:wires.map(w=>[w.a[0],w.a[1],w.b[0],w.b[1],w.c])})}
+function load(str){const o=JSON.parse(str);if(!o||!Array.isArray(o.e))throw 0;els=o.e.filter(a=>T[a[0]]).map(a=>mk(a[0],+a[1],+a[2],+a[3],a[4]));wires=(o.w||[]).map(a=>({a:[+a[0],+a[1]],b:[+a[2],+a[3]],c:WCN[a[4]]!==undefined?a[4]:''}));sel=null;rebuild()}
+function pushUndo(){undoS.push(ser());if(undoS.length>80)undoS.shift()}
+let svT=0;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('ckt-lab-1',JSON.stringify({c:ser(),exi,speed:Sim.speed}))}catch(_){}},300)}
+function addPoly(c,pts){for(let i=1;i<pts.length;i++)wires.push({a:pts[i-1].slice(),b:pts[i].slice(),c})}
+
+/* topology */
+function rebuild(){
+ const map=new Map(),P=[];
+ const pid=(x,y)=>{const k=x+','+y;let i=map.get(k);if(i===undefined){i=P.length;map.set(k,i);P.push({x,y,np:0,deg:0,n:0})}return i};
+ for(const e of els){const t=T[e.t];e.pp=t.pins.map(q=>{const w=wp(e,q),i=pid(w[0],w[1]);P[i].np++;P[i].deg++;return i});if(e.I.length!==t.pins.length)e.I=t.pins.map(()=>0)}
+ for(const w of wires){w.pa=pid(w.a[0],w.a[1]);w.pb=pid(w.b[0],w.b[1])}
+ const edges=[];
+ for(const w of wires){const ax=w.a[0],ay=w.a[1],dx=w.b[0]-ax,dy=w.b[1]-ay,L2=dx*dx+dy*dy;if(!L2)continue;const on=[];
+  P.forEach((p,i)=>{if(i===w.pa||i===w.pb)return;const px=p.x-ax,py=p.y-ay;if(px*dy-py*dx!==0)return;const t=(px*dx+py*dy)/L2;if(t>0&&t<1)on.push([t,i])});
+  on.sort((a,b)=>a[0]-b[0]);const sq=[w.pa,...on.map(o=>o[1]),w.pb];
+  for(let k=1;k<sq.length;k++){edges.push({a:sq[k-1],b:sq[k],i:0,ph:0});P[sq[k-1]].deg++;P[sq[k]].deg++}}
+ const par=P.map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
+ for(const E of edges)par[f(E.a)]=f(E.b);
+ const nm=new Map();P.forEach((p,i)=>{const r=f(i);if(!nm.has(r))nm.set(r,nm.size);p.n=nm.get(r)});
+ for(const e of els)e.n=e.pp.map(i=>P[i].n);
+ for(const w of wires)w.n=P[w.pa].n;
+ const adj=P.map(()=>[]);edges.forEach((E,j)=>{adj[E.a].push([j,E.b]);adj[E.b].push([j,E.a])});
+ const seen=new Uint8Array(P.length),order=[];
+ for(let s=0;s<P.length;s++){if(seen[s])continue;seen[s]=1;order.push({p:s,pe:-1,pp:-1});for(let q=order.length-1;q<order.length;q++){const u=order[q].p;for(const[j,o]of adj[u])if(!seen[o]){seen[o]=1;order.push({p:o,pe:j,pp:u})}}}
+ const N=nm.size;
+ topo={P,edges,order,N,nl:els.some(e=>T[e.t].nl),ac:els.some(e=>e.t==='ac'||e.t==='sup'),gnd:els.some(e=>e.t==='gnd'||e.t==='sup')};
+ A=new Float64Array(N*N);B=new Float64Array(N);Sim.v=new Float64Array(N);
+ desig();save();
+}
+function desig(){const cnt={};for(const e of els){const d=T[e.t].ds;if(!d){e.dn='';continue}cnt[d]=(cnt[d]||0)+1;e.dn=d+cnt[d]}}
+
+/* simulation: modified nodal analysis with Norton sources and Newton iteration */
+const S={m:0,lim:0,t:0,dt:1e-3,e:null,N:0,v:null,
+ a(kr,kc,g){const e=this.e,r=kr<0?-1:e.n[kr],c=kc<0?-1:e.n[kc];if(this.m){if(kr>=0)e.I[kr]+=g*(c<0?0:this.v[c])}else if(r>=0&&c>=0)A[r*this.N+c]+=g},
+ c(kr,i){const e=this.e;if(this.m){if(kr>=0)e.I[kr]+=i}else if(kr>=0)B[e.n[kr]]-=i},
+ g(a,b,g){this.a(a,a,g);this.a(a,b,-g);this.a(b,b,g);this.a(b,a,-g)},
+ i(a,b,i){this.c(a,i);this.c(b,-i)},
+ V(k){return k<0?0:this.v[this.e.n[k]]}};
+function solve(M,b,n){const x=b.slice();for(let k=0;k<n;k++){let p=k,mx=Math.abs(M[k*n+k]);for(let i=k+1;i<n;i++){const a=Math.abs(M[i*n+k]);if(a>mx){mx=a;p=i}}
+ if(p!==k){for(let j=k;j<n;j++){const t=M[k*n+j];M[k*n+j]=M[p*n+j];M[p*n+j]=t}const t=x[k];x[k]=x[p];x[p]=t}
+ const d=M[k*n+k]||1e-30;for(let i=k+1;i<n;i++){const f=M[i*n+k]/d;if(f){for(let j=k;j<n;j++)M[i*n+j]-=f*M[k*n+j];x[i]-=f*x[k]}}}
+ for(let i=n-1;i>=0;i--){let s=x[i];for(let j=i+1;j<n;j++)s-=M[i*n+j]*x[j];x[i]=s/(M[i*n+i]||1e-30)}return x}
+function step(dt){
+ const N=topo.N;if(!N){Sim.t+=dt;return}
+ S.N=N;S.dt=dt;S.t=Sim.t+dt;let v=Sim.v;const maxIt=topo.nl?120:1;
+ for(let it=0;it<maxIt;it++){A.fill(0);B.fill(0);for(let i=0;i<N;i++)A[i*N+i]=1e-9;S.m=0;S.lim=0;S.v=v;
+  for(const e of els){S.e=e;T[e.t].st(e,S)}
+  const x=solve(A,B,N);let ok=!S.lim;for(let i=0;i<N&&ok;i++)if(Math.abs(x[i]-v[i])>1e-6+1e-6*Math.abs(x[i]))ok=false;
+  for(let i=0;i<N;i++)if(!isFinite(x[i]))x[i]=0;v=x;if(ok)break}
+ Sim.v=v;S.m=1;S.v=v;
+ for(const e of els){S.e=e;e.I.fill(0);T[e.t].st(e,S)}
+ for(const e of els){const t=T[e.t];S.e=e;const vi=e.n.length>1?S.V(0)-S.V(1):S.V(0);e.s.vi=vi;e.s.i2=ema(e.s.i2||0,e.I[0]*e.I[0],dt,.04);e.s.v2=ema(e.s.v2||0,vi*vi,dt,.04);e.s.pa=ema(e.s.pa||0,vi*e.I[0],dt,.04);if(t.post)t.post(e,dt)}
+ Sim.t+=dt;
+ if(sel&&sel.k==='e'&&Sim.t>=Sim.scNext){Sim.sc.push([sel.e.s.vi,sel.e.I[0]]);if(Sim.sc.length>300)Sim.sc.shift();Sim.scNext=Sim.t+Sim.speed*6/300}
+}
+function flows(){const P=topo.P,d=new Float64Array(P.length);for(const E of topo.edges)E.i=0;
+ for(const e of els)e.pp.forEach((p,k)=>d[p]+=e.I[k]||0);
+ for(let j=topo.order.length-1;j>=0;j--){const o=topo.order[j];if(o.pe<0)continue;const E=topo.edges[o.pe];E.i=E.a===o.pp?d[o.p]:-d[o.p];d[o.pp]+=d[o.p]}}
+const vel=i=>Math.abs(i)<1e-6?0:Math.sign(i)*Math.min(7,1.3*Math.log10(1+Math.abs(i)/1e-4))*(flowE?-1:1);
+
+/* colours */
+function readK(){const o={};for(const i of document.querySelectorAll('#kc i'))o[i.dataset.c]=getComputedStyle(i).color;o.dark=matchMedia('(prefers-color-scheme: dark)').matches;const th=document.documentElement.dataset.theme;if(th)o.dark=th==='dark';K=o}
+const PK={ink:'#000',mut:'#333',cv:'#fff',grid:'#fff',sel:'#000',k:'#000',panel:'#fff',print:1};
+
+/* rendering */
+function drawEl(c,e){c.save();c.translate(e.x,e.y);c.rotate(e.r*Math.PI/2);c.lineWidth=.1;c.strokeStyle=c.fillStyle=K.ink;T[e.t].dr(c,e);c.restore()}
+function pathsOf(e){const t=T[e.t];if(t.paths)return t.paths(e);return t.pins.length>1?[[[t.pins[0],t.pins[1]],e.I[0]]]:[]}
+function dotsAlong(c,P,ph,r){let tot=0;const L=[];for(let k=1;k<P.length;k++){const l=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);L.push(l);tot+=l}
+ let s=((ph%SP)+SP)%SP,k=0,acc=0;while(s<tot){while(k<L.length-1&&s>acc+L[k]){acc+=L[k];k++}const f=L[k]?(s-acc)/L[k]:0,x=P[k][0]+(P[k+1][0]-P[k][0])*f,y=P[k][1]+(P[k+1][1]-P[k][1])*f;c.moveTo(x+r,y);c.arc(x,y,r,0,7);s+=SP}}
+function wireCol(w){return K.print?'#000':w.c==='L'?WC.L:w.c==='N'?WC.N:w.c==='PE'?WC.PE:w.c==='K'?K.k:K.ink}
+function scene(c,o){
+ const{ox,oy,z,W,H,dpr}=o,pr=!!K.print;
+ c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=K.cv;c.fillRect(0,0,W,H);
+ if(!pr){const x0=Math.floor(-ox/z),x1=Math.ceil((W-ox)/z),y0=Math.floor(-oy/z),y1=Math.ceil((H-oy)/z);c.lineWidth=1;
+  for(let pass=0;pass<2;pass++){c.beginPath();for(let x=x0;x<=x1;x++)if((x%5===0)===!!pass&&(pass||z>=12)){const X=Math.round(ox+x*z)+.5;c.moveTo(X,0);c.lineTo(X,H)}for(let y=y0;y<=y1;y++)if((y%5===0)===!!pass&&(pass||z>=12)){const Y=Math.round(oy+y*z)+.5;c.moveTo(0,Y);c.lineTo(W,Y)}c.strokeStyle=pass?(K.dark?'#222c38':'#d6dee8'):K.grid;c.stroke()}}
+ c.setTransform(dpr*z,0,0,dpr*z,dpr*ox,dpr*oy);c.lineCap='round';c.lineJoin='round';
+ for(const w of wires){c.lineWidth=w.c?.13:.1;c.strokeStyle=wireCol(w);ln(c,[w.a,w.b]);if(w.c==='PE'&&!pr){c.strokeStyle='#f2c200';c.setLineDash([.3,.3]);ln(c,[w.a,w.b]);c.setLineDash([])}}
+ if(sel&&sel.k==='w'&&!pr){c.lineWidth=.32;c.strokeStyle=hexA('#3b82f6',.35);ln(c,[sel.w.a,sel.w.b])}
+ c.fillStyle=K.ink;for(const p of topo.P)if(p.deg>=3)dot(c,p.x,p.y,.2);
+ for(const e of els)drawEl(c,e);
+ c.lineWidth=.07;for(const p of topo.P)if(p.deg===1&&!pr){c.strokeStyle=p.np?K.mut:'#e5484d';c.beginPath();c.arc(p.x,p.y,.2,0,7);c.stroke()}
+ if(!pr&&o.anim){c.beginPath();const r=.17;for(const E of topo.edges)if(Math.abs(E.i)>1e-6){const P=topo.P;dotsAlong(c,[[P[E.a].x,P[E.a].y],[P[E.b].x,P[E.b].y]],E.ph,r)}
+  for(const e of els)pathsOf(e).forEach(([pts,i],j)=>{if(Math.abs(i)>1e-6)dotsAlong(c,pts.map(q=>wp(e,q)),e.ph[j]||0,r)});
+  c.fillStyle=flowE?'#2f7bff':'#ff8a00';c.fill();c.lineWidth=.04;c.strokeStyle=K.dark?'#000':'#7a3d00';c.stroke()}
+ if(sel&&sel.k==='e'&&!pr){const e=sel.e,b=T[e.t].box;c.save();c.translate(e.x,e.y);c.rotate(e.r*Math.PI/2);c.strokeStyle=K.sel;c.lineWidth=.07;c.setLineDash([.25,.18]);c.strokeRect(b[0]-.25,b[1]-.25,b[2]-b[0]+.5,b[3]-b[1]+.5);c.restore()}
+ if(o.ghost){c.globalAlpha=.5;drawEl(c,o.ghost);c.globalAlpha=1}
+ if(o.wpre){c.lineWidth=.1;c.strokeStyle=K.sel;ln(c,o.wpre)}
+ // labels
+ c.setTransform(dpr,0,0,dpr,0,0);c.textBaseline='middle';
+ for(const e of els){const t=T[e.t],q=rot(t.lo||[0,1.5],e.r),X=ox+(e.x+q[0])*z,Y=oy+(e.y+q[1])*z;c.textAlign=q[0]<-.5?'right':q[0]>.5?'left':'center';
+  const L=[];if(pr&&e.dn)L.push([e.dn,'700 12px',K.ink]);if(e.p.n)L.push([e.p.n,'500 12px',K.ink]);const lb=t.lb?t.lb(e):'';if(lb)L.push([lb,t.meter&&!pr?'700 13px':'12px',t.meter&&!pr?K.sel:K.mut]);
+  if(showVals&&!pr&&!t.meter&&t.pins.length>1&&e.t!=='hum')L.push([(topo.ac?'~':'')+fmt(topo.ac?rms(e):e.I[0],'A'),'500 12px','#d26a00']);
+  const y0=Y-(q[1]<-.5?(L.length-1)*14:q[1]>.5?0:(L.length-1)*7);c.lineJoin='round';L.forEach((l,k)=>{c.font=l[1]+' "Fira Sans",sans-serif';c.lineWidth=4;c.strokeStyle=K.cv;c.strokeText(l[0],X,y0+k*14);c.fillStyle=l[2];c.fillText(l[0],X,y0+k*14)})}
+}
+function draw(dr){
+ for(const E of topo.edges)E.ph+=vel(E.i)*dr;
+ for(const e of els){pathsOf(e).forEach(([,i],j)=>{e.ph[j]=(e.ph[j]||0)+vel(i)*dr});if(e.t==='mot')e.s.a=(e.s.a||0)+Math.sign(e.I[0])*Math.min(12,Math.abs(e.I[0])*20)*dr*(Sim.run?1:0)}
+ let ghost=null,wpre=null;
+ if(tool.k==='place'&&hov){ghost=mk(tool.t,Math.round(hov[0]),Math.round(hov[1]),tool.r||0,tool.p)}
+ if(drag&&drag.k==='wire'&&drag.b)wpre=lpath(drag.a,drag.b);
+ scene(cx,{...view,anim:true,ghost,wpre});
+}
+function lpath(a,b){const dx=b[0]-a[0],dy=b[1]-a[1];if(!dx||!dy)return[a,b];return Math.abs(dx)>=Math.abs(dy)?[a,[b[0],a[1]],b]:[a,[a[0],b[1]],b]}
+
+/* view */
+function bbox(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+ for(const e of els){const b=T[e.t].box;for(const q of[[b[0],b[1]],[b[2],b[3]],[b[0],b[3]],[b[2],b[1]]]){const p=wp(e,q);add(p[0],p[1])}}for(const w of wires){add(w.a[0],w.a[1]);add(w.b[0],w.b[1])}
+ return x0>x1?null:[x0,y0,x1,y1]}
+function fit(){const b=bbox();if(!view.W)return;if(!b){view.z=22;view.ox=view.W/2;view.oy=view.H/2;return}
+ view.z=Math.max(8,Math.min(40,Math.min(view.W/(b[2]-b[0]+5),view.H/(b[3]-b[1]+6))));view.ox=view.W/2-(b[0]+b[2])/2*view.z;view.oy=view.H/2-(b[1]+b[3])/2*view.z}
+function zoomAt(f,sx,sy){view.touched=1;const nz=Math.max(6,Math.min(70,view.z*f));view.ox=sx-(sx-view.ox)*nz/view.z;view.oy=sy-(sy-view.oy)*nz/view.z;view.z=nz}
+const stage=$('#stage');
+const ro=new ResizeObserver(()=>{const r=stage.getBoundingClientRect();view.W=r.width;view.H=r.height;view.dpr=window.devicePixelRatio||1;cv.width=Math.round(r.width*view.dpr);cv.height=Math.round(r.height*view.dpr);if((view.needFit||!view.touched)&&view.W>0){fit();view.needFit=false}});
+ro.observe(stage);
+
+/* interaction */
+let drag=null,hov=null;
+const toW=ev=>{const r=cv.getBoundingClientRect();return[(ev.clientX-r.left-view.ox)/view.z,(ev.clientY-r.top-view.oy)/view.z,ev.clientX-r.left,ev.clientY-r.top]};
+function hitEl(x,y){for(let i=els.length-1;i>=0;i--){const e=els[i],b=T[e.t].box,q=rot([x-e.x,y-e.y],(4-e.r)%4);if(q[0]>=b[0]-.2&&q[0]<=b[2]+.2&&q[1]>=b[1]-.2&&q[1]<=b[3]+.2)return e}return null}
+function hitW(x,y){let best=null,bd=.4;for(const w of wires){const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],L2=dx*dx+dy*dy||1;let t=((x-w.a[0])*dx+(y-w.a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-w.a[0]-t*dx,y-w.a[1]-t*dy);if(d<bd){bd=d;best=w}}return best}
+function setTool(t){tool=t;document.querySelectorAll('#pal [data-tool],#pal .tile').forEach(b=>b.classList.remove('on'));
+ if(t.k==='place')document.querySelector(`#pal .tile[data-p="${t.id}"]`)?.classList.add('on');else document.querySelector(`#pal [data-tool=${t.k}]`)?.classList.add('on');
+ $('#hint').textContent=t.k==='wire'?'Καλώδιο: σύρε από ακροδέκτη σε ακροδέκτη':t.k==='place'?'Πάτησε στον καμβά για να τοποθετήσεις · R περιστροφή':'Πάτησε εξάρτημα για επιλογή ή χειρισμό · σύρε το κενό για μετακίνηση';
+ cv.style.cursor=t.k==='select'?'default':'crosshair'}
+cv.addEventListener('pointerdown',ev=>{if(ev.button>0)return;cv.setPointerCapture(ev.pointerId);const[x,y,sx,sy]=toW(ev);
+ if(tool.k==='place'){pushUndo();const e=mk(tool.t,Math.round(x),Math.round(y),tool.r||0,tool.p);els.push(e);rebuild();sel={k:'e',e};if(!ev.shiftKey)setTool({k:'select'});renderSide();return}
+ if(tool.k==='wire'){drag={k:'wire',a:[Math.round(x),Math.round(y)],b:null};return}
+ const e=hitEl(x,y);
+ if(e){const pins=e.pp.map(i=>topo.P[i]);const att=[];for(const w of wires)for(const end of['a','b'])if(pins.some(p=>p.x===w[end][0]&&p.y===w[end][1]))att.push([w,end,w[end][0],w[end][1]]);
+  drag={k:'move',e,x0:x,y0:y,ex:e.x,ey:e.y,att,snap:ser(),moved:false};if(e.t==='btn')e.s.on=1;if(!sel||sel.e!==e){sel={k:'e',e};Sim.sc=[];renderSide()}return}
+ const w=hitW(x,y);if(w){sel={k:'w',w};renderSide();drag=null;return}
+ if(sel){sel=null;renderSide()}drag={k:'pan',sx,sy,ox:view.ox,oy:view.oy}});
+cv.addEventListener('pointermove',ev=>{const[x,y,sx,sy]=toW(ev);hov=[x,y];
+ if(drag&&drag.k==='pan'){view.touched=1;view.ox=drag.ox+sx-drag.sx;view.oy=drag.oy+sy-drag.sy}
+ else if(drag&&drag.k==='wire')drag.b=[Math.round(x),Math.round(y)];
+ else if(drag&&drag.k==='move'){const dx=Math.round(x-drag.x0),dy=Math.round(y-drag.y0);if(dx||dy||drag.moved){if(!drag.moved&&drag.e.t==='btn')drag.e.s.on=0;drag.moved=true;drag.e.x=drag.ex+dx;drag.e.y=drag.ey+dy;for(const[w,end,ax,ay]of drag.att)w[end]=[ax+dx,ay+dy];rebuild()}}
+ const tip=$('#tip');if(!drag&&tool.k==='select'){const w=hitW(x,y);if(w&&topo.N){const v=Sim.v[w.n]||0;tip.textContent=(topo.gnd?'Τάση ως προς γη: ':'Δυναμικό: ')+fmt(v,'V');tip.style.left=(sx+14)+'px';tip.style.top=(sy+10)+'px';tip.style.display='block'}else tip.style.display='none'}else tip.style.display='none'});
+function endDrag(){if(!drag)return;const d=drag;drag=null;
+ if(d.k==='wire'&&d.b&&(d.b[0]!==d.a[0]||d.b[1]!==d.a[1])){pushUndo();addPoly(wcol,lpath(d.a,d.b));rebuild()}
+ if(d.k==='move'){if(d.e.t==='btn')d.e.s.on=0;if(d.moved){undoS.push(d.snap);rebuild()}else{const t=T[d.e.t];if(t.click&&t.click(d.e)){save();renderSide()}}}}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('pointerleave',()=>{hov=null;$('#tip').style.display='none'});
+cv.addEventListener('wheel',ev=>{ev.preventDefault();const r=cv.getBoundingClientRect();zoomAt(Math.exp(-ev.deltaY*.0015),ev.clientX-r.left,ev.clientY-r.top)},{passive:false});
+function rotSel(){if(tool.k==='place'){tool.r=((tool.r||0)+1)%4;return}if(sel&&sel.k==='e'){pushUndo();sel.e.r=(sel.e.r+1)%4;rebuild()}}
+function delSel(){if(!sel)return;pushUndo();if(sel.k==='e')els=els.filter(e=>e!==sel.e);else wires=wires.filter(w=>w!==sel.w);sel=null;rebuild();renderSide()}
+function undo(){if(!undoS.length)return;load(undoS.pop());renderSide()}
+addEventListener('keydown',ev=>{if(ev.target.closest('input,textarea,select'))return;const k=ev.key.toLowerCase();
+ if((ev.ctrlKey||ev.metaKey)&&k==='z'){ev.preventDefault();undo();return}
+ if(k==='r'||k==='ρ')rotSel();else if(k==='delete'||k==='backspace'){ev.preventDefault();delSel()}else if(k==='escape'){setTool({k:'select'});drag=null}else if(k==='w'||k==='ς')setTool({k:'wire'});else if(k===' '){ev.preventDefault();togglePlay()}});
+
+/* palette */
+const pal=$('#pal');
+pal.innerHTML=`<div class="tools"><button data-tool="select" class="on">Επιλογή</button><button data-tool="wire">Καλώδιο</button></div><label class="wc">Χρώμα καλωδίου<select id="wcol">${Object.entries(WCN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`+
+ PAL.map((g,gi)=>`<div><h4>${g[0]}</h4><div class="grid">${g[1].map((it,ii)=>`<button class="tile" data-p="${gi}.${ii}" title="${esc(T[it[0]].n)}"><canvas width="160" height="92"></canvas><span>${esc(it[1])}</span></button>`).join('')}</div></div>`).join('');
+function icons(){pal.querySelectorAll('.tile').forEach(b=>{const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii],t=T[it[0]],c=b.querySelector('canvas').getContext('2d'),e=mk(it[0],0,0,0,it[2]),bx=t.box,s=Math.min(14,160/(bx[2]-bx[0]+1),92/(bx[3]-bx[1]+1));
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,160,92);c.setTransform(s,0,0,s,80-(bx[0]+bx[2])/2*s,46-(bx[1]+bx[3])/2*s);c.lineCap='round';c.lineJoin='round';c.lineWidth=.12;c.strokeStyle=c.fillStyle=K.ink;t.dr(c,e)})}
+pal.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.tool)setTool({k:b.dataset.tool});else if(b.dataset.p){const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii];setTool({k:'place',t:it[0],p:it[2],id:b.dataset.p,r:0})}});
+pal.addEventListener('change',ev=>{if(ev.target.id==='wcol'){wcol=ev.target.value;if(sel&&sel.k==='w'){pushUndo();sel.w.c=wcol;save()}}});
+
+/* side panel */
+const side=$('#side');
+const HELP=`<h3>Πώς δουλεύει</h3><ul><li>Διάλεξε εξάρτημα από την παλέτα και πάτησε στον καμβά.</li><li>«Καλώδιο»: σύρε από ακροδέκτη σε ακροδέκτη. Μια μαύρη τελεία δείχνει ένωση· κόκκινος κύκλος δείχνει ξεκρέμαστο καλώδιο.</li><li>Πάτησε διακόπτες, μπουτόν, αυτόματους και τον άνθρωπο για να τους χειριστείς.</li><li>R: περιστροφή · Delete: διαγραφή · Ctrl+Z: αναίρεση · W: καλώδιο · Διάστημα: παύση.</li><li>Τροχός ή κουμπιά +/−: ζουμ · σύρσιμο στο κενό: μετακίνηση.</li></ul><p class="small">Η προσομοίωση λύνει το κύκλωμα με ανάλυση κόμβων χιλιάδες φορές το δευτερόλεπτο. Οι τιμές είναι εκπαιδευτικές προσεγγίσεις, όχι υπολογισμός μελέτης.</p>`;
+function propsHTML(e){const t=T[e.t];return[...t.pd,GEN].map(([k,l,u,kind,opts])=>{const v=e.p[k]??'';
+ if(kind==='chk')return`<label class="ck"><input type="checkbox" data-k="${k}" ${v?'checked':''}>${l}</label>`;
+ if(kind==='sel')return`<label>${l}<select data-k="${k}">${opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+ if(kind==='rng')return`<label>${l}: <span id="rv-${k}">${v}${u}</span><input type="range" min="0" max="100" step="1" data-k="${k}" value="${v}"></label>`;
+ if(kind==='txt')return`<label>${l}<input type="text" data-k="${k}" value="${esc(v)}" maxlength="30"></label>`;
+ return`<label>${l}<span class="u"><input type="number" step="any" min="0" data-k="${k}" value="${v}">${u}</span></label>`}).join('')}
+function renderSide(){Sim.sc=[];
+ if(sel&&sel.k==='e'){const e=sel.e,t=T[e.t];
+  side.innerHTML=`<h2>${esc(t.n)}${e.dn?' <span class="small">'+e.dn+'</span>':''}</h2><p class="info">${t.info}</p><div class="props">${propsHTML(e)}</div><div id="stt"></div><h3>Μετρήσεις${topo.ac?' (rms)':''}</h3><div class="rd" id="rd"></div><h3>Παλμογράφος</h3><div class="scope"><canvas id="sc"></canvas></div><p class="small"><span style="color:#2f7bff">■</span> τάση στα άκρα · <span style="color:#ff8a00">■</span> ρεύμα</p><div class="row"><button data-a="rot">Περιστροφή (R)</button><button data-a="del">Διαγραφή</button>${e.t==='rcd'?'<button data-a="test">Κουμπί δοκιμής T</button>':''}</div>`}
+ else if(sel&&sel.k==='w'){const w=sel.w;side.innerHTML=`<h2>Καλώδιο</h2><p class="info">Αγωγός με σχεδόν μηδενική αντίσταση: όλα τα σημεία του έχουν την ίδια τάση. Τα χρώματα ακολουθούν τον κανονισμό: καφέ φάση, μπλε ουδέτερος, πρασινοκίτρινο γείωση.</p><div class="props"><label>Χρώμα<select data-w="c">${Object.entries(WCN).map(([k,v])=>`<option value="${k}" ${k===w.c?'selected':''}>${v}</option>`).join('')}</select></label></div><h3>Μετρήσεις</h3><div class="rd" id="rd"></div><div class="row"><button data-a="del">Διαγραφή</button></div>`}
+ else{const x=EX[exi];side.innerHTML=(x?`<h2>${esc(x.n)}</h2>${x.i}`:'<h2>Νέο κύκλωμα</h2><p>Ξεκίνα βάζοντας μια πηγή από την παλέτα.</p>')+HELP}
+ updReadings()}
+function updReadings(){const rd=$('#rd');
+ if(sel&&sel.k==='e'&&rd){const e=sel.e,t=T[e.t],ac=topo.ac,R=[];
+  const V=ac?Math.sqrt(e.s.v2||0):e.s.vi||0,I=ac?rms(e):e.I[0];
+  if(t.pins.length===1)R.push([topo.gnd?'Τάση ως προς γη':'Δυναμικό',fmt(V,'V')]);else R.push(['Τάση',fmt(V,'V')]);
+  if(t.pins.length===2||t.pins.length===1)R.push(['Ρεύμα',fmt(I,'A')]);else t.pins.forEach((_,k)=>R.push(['Ρεύμα '+(t.pn?t.pn[k]:'ακρ. '+(k+1)),fmt(e.I[k],'A')]));
+  if(t.pins.length===2)R.push(['Ισχύς',fmt(ac?e.s.pa||0:(e.s.vi||0)*e.I[0],'W')]);
+  rd.innerHTML=R.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('');
+  const st=$('#stt'),s=t.status?t.status(e):'';if(st){st.innerHTML=s?`<div class="st ${/Κάηκε|Έπεσε|ΚΙΝΔΥΝ|διαρροή/.test(s)?'bad':''}">${esc(s)}</div>`:''}}
+ else if(sel&&sel.k==='w'&&rd){const w=sel.w;rd.innerHTML=`<span>${topo.gnd?'Τάση ως προς γη':'Δυναμικό'}</span><b>${fmt(Sim.v[w.n]||0,'V')}</b>`;let i=0;for(const E of topo.edges){const P=topo.P;if((P[E.a].x===w.a[0]&&P[E.a].y===w.a[1])||(P[E.b].x===w.a[0]&&P[E.b].y===w.a[1])){i=Math.max(i,Math.abs(E.i))}}rd.innerHTML+=`<span>Ρεύμα (κοντά στην άκρη)</span><b>${fmt(i,'A')}</b>`}}
+function drawScope(){const s=$('#sc');if(!s||!sel||sel.k!=='e')return;const W=s.clientWidth,H=s.clientHeight,d=view.dpr;if(s.width!==Math.round(W*d)){s.width=Math.round(W*d);s.height=Math.round(H*d)}
+ const c=s.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);c.strokeStyle=K.grid;c.beginPath();c.moveTo(0,H/2);c.lineTo(W,H/2);c.stroke();const b=Sim.sc;if(b.length<2)return;
+ for(const[k,col]of[[0,'#2f7bff'],[1,'#ff8a00']]){let m=0;for(const p of b)m=Math.max(m,Math.abs(p[k]));m=m||1;c.strokeStyle=col;c.lineWidth=1.6;c.beginPath();b.forEach((p,i)=>{const x=i/299*W,y=H/2-p[k]/m*(H/2-8);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();c.fillStyle=col;c.font='11px "Fira Sans",sans-serif';c.fillText('±'+fmt(m,k?'A':'V'),6,k?H-6:12)}}
+side.addEventListener('input',ev=>{const el=ev.target;if(!sel)return;
+ if(el.dataset.w){pushUndo();sel.w.c=el.value;save();return}const k=el.dataset.k;if(!k||sel.k!=='e')return;const e=sel.e;if(!side.dataset.pushed){pushUndo();side.dataset.pushed=1}
+ if(el.type==='checkbox')e.p[k]=el.checked?1:0;else if(el.type==='number'){const v=parseFloat(el.value);if(!isFinite(v)||v<0)return;e.p[k]=v}else if(el.type==='range'){e.p[k]=+el.value;const rv=$('#rv-'+k);if(rv)rv.textContent=el.value+'%'}else e.p[k]=el.value;
+ if(k==='on'||k==='touch'){e.s.tr=0;e.s.i2=0;e.s.d2=0}desig();save()});
+side.addEventListener('focusout',()=>{delete side.dataset.pushed});
+side.addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='rot')rotSel();else if(a==='del')delSel();else if(a==='test'&&sel&&sel.e){sel.e.p.on=0;sel.e.s.tr=1;renderSide()}});
+
+/* top bar */
+const exs=$('#ex');exs.innerHTML=`<option value="-1">Παραδείγματα…</option>`+['Ηλεκτρονικά','Εγκαταστάσεις'].map(g=>`<optgroup label="${g}">${EX.map((x,i)=>x.g===g?`<option value="${i}">${esc(x.n)}</option>`:'').join('')}</optgroup>`).join('');
+function loadEx(i){const x=EX[i];if(!x)return;pushUndo();exi=i;els=x.e.map(a=>mk(...a));wires=[];for(const[c,p]of x.w)addPoly(c,p);sel=null;Sim.t=0;setSpeed(x.s);rebuild();view.touched=0;fit();renderSide();exs.value=i}
+exs.addEventListener('change',()=>{const i=+exs.value;if(i>=0)loadEx(i)});
+function setSpeed(s){Sim.speed=s;$('#spd').value=String(s);legend();save()}
+$('#spd').addEventListener('change',ev=>setSpeed(+ev.target.value));
+function togglePlay(){Sim.run=!Sim.run;const b=$('#play');b.textContent=Sim.run?'Παύση':'Συνέχεια';b.classList.toggle('on',Sim.run)}
+$('#play').onclick=togglePlay;
+$('#flow').onclick=()=>{flowE=!flowE;$('#flow').textContent=flowE?'Φορά: ηλεκτρόνια':'Φορά: συμβατική';legend()};
+$('#vals').onclick=()=>{showVals=!showVals;$('#vals').classList.toggle('on',showVals)};
+$('#undo').onclick=undo;
+$('#reset').onclick=()=>{for(const e of els){e.s={};if(e.t==='mcb'||e.t==='rcd')e.p.on=1}Sim.t=0;Sim.v.fill(0);Sim.sc=[];renderSide()};
+$('#clear').onclick=()=>{pushUndo();els=[];wires=[];sel=null;exi=-1;exs.value=-1;rebuild();renderSide()};
+$('#zin').onclick=()=>zoomAt(1.25,view.W/2,view.H/2);$('#zout').onclick=()=>zoomAt(.8,view.W/2,view.H/2);$('#zfit').onclick=()=>{view.touched=0;fit()};
+function legend(){$('#legend').innerHTML=`<span><i style="background:${flowE?'#2f7bff':'#ff8a00'}"></i>${flowE?'Ηλεκτρόνια: από − προς +':'Συμβατική φορά ρεύματος: από + προς −'}</span>&nbsp;·&nbsp;<span>Χρόνος ×${String(Sim.speed).replace('.',',')}</span>`}
+// save / load dialog
+const mio=$('#mio');$('#io').onclick=()=>{$('#iot').value=ser();$('#iomsg').textContent='';mio.classList.add('open')};$('#iox').onclick=()=>mio.classList.remove('open');
+$('#iocp').onclick=async()=>{try{await navigator.clipboard.writeText($('#iot').value);$('#iomsg').textContent='Αντιγράφηκε.'}catch(_){$('#iot').select();$('#iomsg').textContent='Επίλεξε το κείμενο και αντίγραψέ το με Ctrl+C.'}};
+$('#iold').onclick=()=>{try{pushUndo();load($('#iot').value);exi=-1;exs.value=-1;fit();renderSide();mio.classList.remove('open')}catch(_){undoS.pop();$('#iomsg').textContent='Το κείμενο δεν είναι έγκυρο κύκλωμα.'}};
+
+/* printing as an electrical drawing */
+const mpr=$('#mpr');
+function printImage(){const b=bbox();if(!b)return null;const z=22,pad=3,W=(b[2]-b[0]+pad*2)*z,H=(b[3]-b[1]+pad*2+1)*z,s=Math.min(3,6000/Math.max(W,H));
+ const c=document.createElement('canvas');c.width=Math.round(W*s);c.height=Math.round(H*s);const k=K;K=PK;scene(c.getContext('2d'),{ox:(pad-b[0])*z,oy:(pad-b[1])*z,z,W,H,dpr:s,anim:false});K=k;return c.toDataURL('image/png')}
+function buildPrint(){const img=printImage();const x=EX[exi];const today=new Date().toLocaleDateString('el-GR');
+ const rows=els.filter(e=>e.dn).map(e=>{const t=T[e.t],lb=t.lb?t.lb(e):'';return`<tr><td>${e.dn}</td><td>${esc(t.n)}${e.p.n?' – '+esc(e.p.n):''}</td><td>${esc(lb)}</td></tr>`}).join('');
+ const hasW=wires.some(w=>w.c);
+ $('#print').innerHTML=`<div class="sheet"><div class="dw">${img?`<img src="${img}" alt="">`:''}</div><div class="col"><table class="leg"><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Τιμή</th></tr>${rows}</table>${hasW?'<table><tr><th colspan="2">Αγωγοί</th></tr><tr><td>L</td><td>Φάση (καφέ)</td></tr><tr><td>N</td><td>Ουδέτερος (μπλε)</td></tr><tr><td>PE</td><td>Γείωση (πρασινοκίτρινο)</td></tr></table>':''}<table class="tb"><tr><td>Τίτλος</td><td>${esc($('#pt').value||(x?x.n:'Κύκλωμα'))}</td></tr><tr><td>Έργο</td><td>${esc($('#pj').value)}</td></tr><tr><td>Σχεδίασε</td><td>${esc($('#pa').value)}</td></tr><tr><td>Ημερομηνία</td><td>${today}</td></tr><tr><td>Αρ. σχεδίου</td><td>${esc($('#pn').value)}</td></tr><tr><td>Σύμβολα</td><td>Κατά IEC 60617, χωρίς κλίμακα</td></tr></table></div></div>`;return img}
+$('#prn').onclick=()=>{if(!els.length){alertSide('Το κύκλωμα είναι άδειο.');return}if(!$('#pt').value)$('#pt').value=EX[exi]?EX[exi].n:'Κύκλωμα';$('#pimg').src=printImage()||'';mpr.classList.add('open')};
+$('#px').onclick=()=>mpr.classList.remove('open');
+$('#pgo').onclick=()=>{buildPrint();mpr.classList.remove('open');try{window.print()}catch(_){}};
+addEventListener('beforeprint',()=>{if(!$('#print').innerHTML)buildPrint()});
+function alertSide(m){$('#hint').textContent=m}
+
+/* theme */
+function theme(){readK();icons()}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+const tmo=new MutationObserver(theme);tmo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+theme();if(document.fonts)document.fonts.ready.then(icons);
+
+/* start */
+try{const s=JSON.parse(localStorage.getItem('ckt-lab-1')||'null');if(s&&s.c){load(s.c);exi=s.exi??-1;exs.value=exi;setSpeed(s.speed||1)}else loadEx(0)}catch(_){loadEx(0)}
+undoS=[];setTool({k:'select'});legend();renderSide();
+let last=performance.now(),lastP=0;
+function frame(ts){const dr=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;
+ if(Sim.run&&topo.N){const TT=Sim.speed*dr,n=Math.min(40,Math.max(1,Math.ceil(TT/5e-4)));for(let i=0;i<n;i++)step(TT/n);flows()}
+ if(view.W)draw(dr);drawScope();if(ts-lastP>150){updReadings();lastP=ts}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+window.__ckt={T,EX,loadEx,step,get els(){return els},get topo(){return topo},Sim,flows};
+}
+</script>
+</body>
+</html>
