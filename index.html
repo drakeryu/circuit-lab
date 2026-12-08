@@ -121,6 +121,7 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
   <label>Χρόνος <select id="spd"><option value="1">×1 πραγματικός</option><option value="0.2">×0,2</option><option value="0.05">×0,05</option><option value="0.02">×0,02 αργή κίνηση</option><option value="0.005">×0,005 πολύ αργά</option></select></label>
   <button id="flow">Φορά: συμβατική</button>
   <button id="vals">Ενδείξεις</button>
+  <button id="sym" title="Προβολή εκτύπωσης: ηλεκτρολογικά σύμβολα">Σύμβολα</button>
   <button id="undo">Αναίρεση</button>
   <button id="reset">Επανεκκίνηση</button>
   <button id="clear">Νέο</button>
@@ -330,13 +331,100 @@ def('imp',{n:'Τηλεδιακόπτης',ds:'K',pins:[[-2,-1],[-2,1],[2,-1],[2,
  st(e,S){S.g(0,1,1/Math.max(e.p.R,1));if(e.s.st)S.g(2,3,1e3)},post(e,dt){if(energize(e,dt))e.s.st=e.s.st?0:1},status:e=>e.s.st?'Επαφή κλειστή (αναμμένο)':'Επαφή ανοιχτή (σβηστό)',lb:()=>'',paths:relP,dr(c,e){relDr(c,e,1)}});
 const GEN=['n','Ετικέτα (π.χ. Κουζίνα)','','txt'];
 
+/* extra components */
+def('trf',{n:'Μετασχηματιστής',ds:'T',pins:[[-2,-1],[-2,1],[2,-1],[2,1]],pn:['Πρωτεύον 1','Πρωτεύον 2','Δευτερεύον 1','Δευτερεύον 2'],box:[-2,-1.7,2,1.7],lo:[0,2.4],d:{V1:230,V2:12},pd:[['V1','Τάση πρωτεύοντος','V'],['V2','Τάση δευτερεύοντος','V']],
+ info:'Αλλάζει την τάση AC με δύο πηνία πάνω στον ίδιο σιδερένιο πυρήνα (π.χ. 230 V σε 12 V για κουδούνι ή φωτισμό). Λόγος τάσεων = λόγος σπειρών. Δεν δουλεύει με DC, και απομονώνει ηλεκτρικά τα δύο κυκλώματα.',
+ st(e,S){const n=e.p.V2/Math.max(e.p.V1,1e-3),g=1/.5,n2=n*n*g;S.g(0,1,1e-6);
+  S.a(2,2,g);S.a(2,3,-g);S.a(2,0,-n*g);S.a(2,1,n*g);S.a(3,2,-g);S.a(3,3,g);S.a(3,0,n*g);S.a(3,1,-n*g);
+  S.a(0,0,n2);S.a(0,1,-n2);S.a(0,2,-n*g);S.a(0,3,n*g);S.a(1,0,-n2);S.a(1,1,n2);S.a(1,2,n*g);S.a(1,3,-n*g)},
+ lb:e=>e.p.V1+' / '+e.p.V2+' V',paths:e=>[[[[-2,-1],[-1.5,-1]],e.I[0]],[[[-2,1],[-1.5,1]],e.I[1]],[[[2,-1],[1.5,-1]],e.I[2]],[[[2,1],[1.5,1]],e.I[3]]],
+ dr(c){for(const s of[-1,1]){ln(c,[[2*s,-1],[s,-1],[s,-.9]]);ln(c,[[2*s,1],[s,1],[s,.9]]);c.beginPath();for(let k=0;k<4;k++){const y=-.9+.45*k;c.moveTo(s,y);c.arc(s,y+.225,.225,-Math.PI/2,Math.PI/2,s>0)}c.stroke()}ln(c,[[-.15,-1.1],[-.15,1.1]]);ln(c,[[.15,-1.1],[.15,1.1]])}});
+const rtime=dt=>dt/Math.max(Sim.speed,1e-6);
+def('tmr',{n:'Χρονικό κλιμακοστασίου',ds:'K',pins:[[-2,-1],[-2,1],[2,-1],[2,1]],pn:['Πηνίο 1','Πηνίο 2','Κοινό','NO'],box:[-2,-1.6,2,1.6],d:{R:4600,A:20,Ts:10},pd:[['Ts','Χρόνος λειτουργίας','s'],['R','Αντίσταση πηνίου','Ω'],['A','Ρεύμα έλξης','mA']],
+ info:'Με ένα πάτημα μπουτόν ανάβει το φως της σκάλας για ορισμένο χρόνο και μετά το σβήνει μόνο του, για οικονομία. Ο χρόνος εδώ μετρά σε πραγματικά δευτερόλεπτα.',
+ st(e,S){S.g(0,1,1/Math.max(e.p.R,1));if(e.s.left>0)S.g(2,3,1e3)},post(e,dt){if(energize(e,dt)||e.s.on)e.s.left=e.p.Ts;else if(e.s.left>0)e.s.left-=rtime(dt)},
+ status:e=>e.s.left>0?'Αναμμένο, σβήνει σε '+Math.ceil(e.s.left)+' s':'Σβηστό',lb:e=>e.p.Ts+' s',paths:e=>[[[[-2,-1],[-1,-1],[-1,1],[-2,1]],e.I[0]],[[[2,-1],[1,-1],[1,1],[2,1]],e.I[2]]],
+ dr(c,e){const s={...e,s:{on:e.s.left>0}};relDr(c,s,0);circ(c,-1,0,.0);c.beginPath();c.arc(-1,0,.32,0,7);c.stroke();ln(c,[[-1,0],[-1,-.22]]);ln(c,[[-1,0],[-.85,.08]])}});
+def('pir',{n:'Ανιχνευτής κίνησης',ds:'B',d:{Ts:5},pd:[['Ts','Χρόνος μετά την κίνηση','s']],info:'Αισθητήρας υπέρυθρων που κλείνει την επαφή όταν «δει» κίνηση και την ανοίγει μετά από λίγα δευτερόλεπτα. Πάτησέ τον για να προσομοιώσεις κίνηση.',
+ st(e,S){if(e.s.left>0)S.g(0,1,1e3)},post(e,dt){if(e.s.left>0)e.s.left-=rtime(dt)},click(e){e.s.left=e.p.Ts;return 1},status:e=>e.s.left>0?'Κίνηση! Κλειστό για '+Math.ceil(e.s.left)+' s':'Καμία κίνηση',lb:()=>'',
+ dr(c,e){const on=e.s.left>0;ln(c,[[-2,0],[-1,0]]);ln(c,[[1,0],[2,0]]);dot(c,-1,0);dot(c,1,0);ln(c,[[-1,0],on?[1,0]:[.75,-.9]]);rc(c,-.55,-1.85,1.1,.7,K.cv);ut(c,e,'PIR',0,-1.5,.42)}});
+def('thr',{n:'Θερμοστάτης',ds:'B',d:{T:18,set:21},pd:[['T','Θερμοκρασία χώρου','°C'],['set','Επιθυμητή θερμοκρασία','°C']],info:'Κλείνει την επαφή (π.χ. ανάβει τον καυστήρα ή το καλοριφέρ) όσο η θερμοκρασία του χώρου είναι κάτω από την επιθυμητή.',
+ st(e,S){if(e.p.T<e.p.set)S.g(0,1,1e3)},status:e=>e.p.T<e.p.set?'Κάνει κρύο: η επαφή είναι κλειστή':'Ζεστό: η επαφή είναι ανοιχτή',lb:e=>e.p.set+' °C',
+ dr(c,e){const on=e.p.T<e.p.set;ln(c,[[-2,0],[-1,0]]);ln(c,[[1,0],[2,0]]);dot(c,-1,0);dot(c,1,0);ln(c,[[-1,0],on?[1,0]:[.75,-.9]]);rc(c,-.4,-1.85,.8,.7,K.cv);ut(c,e,'θ',0,-1.5,.55)}});
+def('pcell',{n:'Φωτοκύτταρο',ds:'B',d:{L:80,th:30},pd:[['L','Φως έξω','%','rng'],['th','Όριο ενεργοποίησης','%']],info:'Λυκοφωτικός διακόπτης: ανάβει αυτόματα τα φώτα του κήπου ή του δρόμου όταν σκοτεινιάσει (φως κάτω από το όριο).',
+ st(e,S){if(e.p.L<e.p.th)S.g(0,1,1e3)},status:e=>e.p.L<e.p.th?'Σκοτάδι: η επαφή είναι κλειστή':'Μέρα: η επαφή είναι ανοιχτή',lb:e=>'φως '+e.p.L+'%',
+ dr(c,e){const on=e.p.L<e.p.th;ln(c,[[-2,0],[-1,0]]);ln(c,[[1,0],[2,0]]);dot(c,-1,0);dot(c,1,0);ln(c,[[-1,0],on?[1,0]:[.75,-.9]]);ln(c,[[-1.2,-1.9],[-.5,-1.2]]);ah(c,-1.2,-1.9,-.45,-1.12,.25);ln(c,[[-.6,-2],[.1,-1.3]]);ah(c,-.6,-2,.15,-1.22,.25)}});
+def('isrc',{n:'Πηγή ρεύματος',ds:'G',d:{I:20},pd:[['I','Ρεύμα','mA']],info:'Ιδανική πηγή που δίνει σταθερό ρεύμα ό,τι κι αν συνδέσεις. Το ρεύμα βγαίνει από την πλευρά που δείχνει το βέλος.',
+ st(e,S){S.i(1,0,e.p.I/1000);S.g(0,1,1e-6)},lb:e=>fmt(e.p.I/1000,'A'),dr(c){ln(c,[[-2,0],[-1,0]]);ln(c,[[1,0],[2,0]]);circ(c,0,0,1,K.cv);ln(c,[[.6,0],[-.3,0]]);ah(c,.6,0,-.6,0)}});
+def('kwh',{n:'Μετρητής ενέργειας',ds:'P',meter:1,info:'Ο «ρολόι» της ΔΕΗ: μετρά την ισχύ που περνά και αθροίζει την ενέργεια σε βατώρες (Wh). Ενέργεια = ισχύς × χρόνος. Μετριέται σε χρόνο προσομοίωσης.',
+ st(e,S){S.g(0,1,1e3)},post(e,dt){const p=(e.s.v0||0)*e.I[0];e.s.pw=ema(e.s.pw||0,p,dt,.04);e.s.E=(e.s.E||0)+Math.abs(p)*dt},lb:e=>fmt(Math.abs(e.s.pw||0),'W')+' · '+fmt((e.s.E||0)/3600,'Wh'),
+ dr(c,e){leads(c,1.2);rc(c,-1.2,-.8,2.4,1.6,K.cv);ut(c,e,'kWh',0,0,.6)}});
+
+/* realistic drawings (canvas only; print and "Σύμβολα" use the IEC symbols in dr) */
+const BC=['#111111','#7b3f12','#d22222','#f07a00','#f2d200','#1a9e3a','#1f5fd6','#8a3fd1','#8a8a8a','#f4f4f4'];
+function rr(c,x,y,w,h,r,fill,stroke){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);if(fill){c.fillStyle=fill;c.fill()}if(stroke!==0){c.strokeStyle=stroke||'#3a3f45';c.stroke()}c.strokeStyle=K.ink;c.fillStyle=K.ink}
+const lgr=(c,x0,y0,x1,y1,a,b)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+function leg(c,pts,col){c.save();c.lineWidth=.12;c.strokeStyle=col||'#9aa3ad';ln(c,pts);c.restore()}
+const legs=(c,a,c0,c1)=>{leg(c,[[-2,0],[-a,0]],c0);leg(c,[[a,0],[2,0]],c1)};
+function txt(c,e,s,x,y,sz,col,w){c.save();c.translate(x,y);c.rotate(-e.r*Math.PI/2);c.fillStyle=col;c.font=`${w||600} ${sz}px "Fira Sans",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(s,0,0);c.restore()}
+function plate(c,x,y,w,h){rr(c,x+.06,y+.08,w,h,.25,'rgba(0,0,0,.18)',0);rr(c,x,y,w,h,.25,lgr(c,0,y,0,y+h,'#ffffff','#e6e6e1'),'#b8b8b0')}
+function lamp3(c,col,on){if(on){c.fillStyle=col;c.beginPath();c.arc(0,0,1,0,7)}}
+const RL={
+ bat(c,e){legs(c,1.35,'#d33','#333');rr(c,-1.35,-.7,2.7,1.4,.12,lgr(c,0,-.7,0,.7,'#3a3a3a','#111'),'#000');rr(c,-1.35,-.7,.9,1.4,.12,lgr(c,0,-.7,0,.7,'#f6c34a','#c98a10'),0);rr(c,-1.6,-.35,.3,.3,.05,'#cfcfcf','#777');rr(c,-1.6,.05,.3,.3,.15,'#cfcfcf','#777');txt(c,e,'+',-.9,0,.6,'#000');txt(c,e,num(e.p.V)+'V',.45,0,.55,'#fff')},
+ ac(c,e){legs(c,1.2);rr(c,-1.2,-1,2.4,2,.2,lgr(c,0,-1,0,1,'#5d6670','#353b42'),'#22272c');rr(c,-.85,-.65,1.7,.8,.1,'#0d2b1a',0);c.strokeStyle='#36e07a';c.lineWidth=.08;c.beginPath();for(let i=0;i<=20;i++){const x=-.7+1.4*i/20,y=-.25-.25*Math.sin(Math.PI*2*i/20+Sim.t*e.p.f*2*Math.PI);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.lineWidth=.1;txt(c,e,num(e.p.V)+'V ~',0,.55,.4,'#fff')},
+ sup(c,e){rr(c,-1.8,-2.8,3,5.6,.25,lgr(c,-1.8,0,1.2,0,'#d9dde2','#b5bcc4'),'#6b737c');rr(c,-1.55,-2.4,1.35,1.1,.1,'#1b2b22',0);txt(c,e,num(e.p.V)+'V',-.88,-2.05,.38,'#59f08f');txt(c,e,'~ '+e.p.f+'Hz',-.88,-1.6,.3,'#59f08f');
+  for(const[y,col,l]of[[-2,WC.L,'L'],[0,WC.N,'N'],[2,WC.PE,'PE']]){rr(c,.6,y-.35,.6,.7,.1,'#e9e3d0','#8a8170');c.fillStyle='#777';dot(c,.9,y,.18);leg(c,[[1.2,y],[2,y]],col);txt(c,e,l,.22,y,.42,col)}
+  txt(c,e,'ΠΑΡΟΧΗ',-.7,.4,.36,'#333')},
+ res(c,e){legs(c,1.15);rr(c,-1.15,-.38,2.3,.76,.32,lgr(c,0,-.38,0,.38,'#f0dcb6','#c9a26b'),'#8a6a3a');const R=Math.max(e.p.R,.1);let ex=Math.floor(Math.log10(R))-1,v=Math.round(R/10**ex);if(v>=100){v=Math.round(v/10);ex++}
+  const cols=[BC[Math.floor(v/10)%10],BC[v%10],ex>=0&&ex<=9?BC[ex]:ex===-1?'#c9a227':'#c0c0c0','#c9a227'];[-.65,-.38,-.11,.55].forEach((x,i)=>{c.fillStyle=cols[i];c.fillRect(x,-.36,.15,.72)});c.fillStyle=K.ink},
+ pot(c,e){leg(c,[[-2,0],[-1.1,0]]);leg(c,[[2,0],[1.1,0]]);leg(c,[[0,-2],[0,-.95]]);rr(c,-1.1,-.95,2.2,1.9,.15,lgr(c,0,-.95,0,.95,'#3d6fd0','#1f468f'),'#163a7a');c.fillStyle='#d9d9d9';circ(c,0,0,.62,'#e4e4e4');const a=(-225+270*e.p.pos/100)*Math.PI/180;c.save();c.strokeStyle='#333';c.lineWidth=.1;ln(c,[[0,0],[.5*Math.cos(a),.5*Math.sin(a)]]);c.restore()},
+ ldr(c,e){legs(c,.85);circ(c,0,0,.85,lgr(c,0,-.85,0,.85,'#f3c477','#d98a1f'));c.save();c.strokeStyle='#8b2f12';c.lineWidth=.08;ln(c,[[-.5,-.45],[.5,-.45],[.5,-.15],[-.5,-.15],[-.5,.15],[.5,.15],[.5,.45],[-.5,.45]]);c.restore();const L=e.p.L/100;if(L>.05){c.save();c.globalAlpha=L*.6;c.fillStyle='#fff6a8';c.beginPath();c.arc(0,0,.85,0,7);c.fill();c.restore()}},
+ cap(c,e){legs(c,1.1);rr(c,-1.1,-.62,2.2,1.24,.3,lgr(c,0,-.62,0,.62,'#4d7fe0','#173a86'),'#0f2a66');c.fillStyle='#c8d4ee';c.fillRect(.55,-.6,.3,1.2);txt(c,e,'−',.7,0,.5,'#173a86');const q=Math.min(1,Math.abs(e.s.vc||0)/12);txt(c,e,fmt(e.p.C*1e-6,'F').replace(' ',''),-.25,0,.36,'#fff',500);c.fillStyle=hexA('#ffd23f',.85);c.fillRect(-.95,.5-q*.95,.12,q*.95);c.fillStyle=K.ink},
+ ind(c,e){legs(c,1.25);rr(c,-1.25,-.3,2.5,.6,.1,'#3a3a3a','#222');c.save();c.strokeStyle='#c87533';c.lineWidth=.14;for(let x=-1.1;x<=1.05;x+=.22)ln(c,[[x,-.55],[x+.11,.55]]);c.restore()},
+ lamp(c,e){const a=e.s.b?0:Math.min(1,(e.s.pf||0)/e.p.W);leg(c,[[-2,0],[-.95,0],[-.4,.8]]);leg(c,[[2,0],[.95,0],[.4,.8]]);if(a>.03)glow(c,0,-.35,2.6,'#ffd23f',a);
+  c.beginPath();c.arc(0,-.35,.85,Math.PI*.78,Math.PI*.22);c.lineTo(.32,.42);c.lineTo(-.32,.42);c.closePath();c.fillStyle=a>.03?hexA('#fff1a8',.55+.45*a):'rgba(225,238,246,.75)';c.fill();c.strokeStyle='#9fb2bf';c.stroke();
+  rr(c,-.36,.4,.72,.55,.08,lgr(c,-.36,0,.36,0,'#c9c9c9','#8d8d8d'),'#666');c.save();c.strokeStyle='#777';c.lineWidth=.05;for(const y of[.55,.7,.85])ln(c,[[-.36,y],[.36,y]]);c.restore();
+  c.save();c.strokeStyle=e.s.b?'#555':a>.05?'#ff9d00':'#6d6d6d';c.lineWidth=.06;ln(c,e.s.b?[[-.2,.4],[-.2,-.25],[-.05,-.35]]:[[-.2,.4],[-.2,-.3],[-.1,-.5],[0,-.3],[.1,-.5],[.2,-.3],[.2,.4]]);if(e.s.b)ln(c,[[.2,.4],[.2,-.2]]);c.restore()},
+ led(c,e){const col=(LEDC[e.p.c]||LEDC['κόκκινο'])[1],a=e.s.b?0:Math.min(1,Math.max(0,e.I[0])/.02);legs(c,.6);glow(c,0,0,2,col,a);circ(c,0,0,.72,'#d0d4d8');c.beginPath();c.arc(0,0,.58,0,7);c.fillStyle=e.s.b?'#4a4a4a':hexA(col,.45+.55*a);c.fill();c.strokeStyle=hexA(col,.9);c.stroke();c.fillStyle='rgba(255,255,255,.7)';dot(c,-.2,-.22,.13);c.fillStyle='#d0d4d8';c.fillRect(.55,-.75,.2,1.5);c.fillStyle=K.ink;if(e.s.b)txt(c,e,'✕',0,0,.7,'#e5484d')},
+ dio(c){legs(c,.8);rr(c,-.8,-.35,1.6,.7,.15,'#1d1d1d',0);c.fillStyle='#d8d8d8';c.fillRect(.4,-.35,.18,.7);c.fillStyle=K.ink},
+ zen(c){legs(c,.8);rr(c,-.8,-.32,1.6,.64,.3,'rgba(233,136,58,.85)','#a6531a');c.fillStyle='#111';c.fillRect(.4,-.32,.16,.64);c.fillStyle=K.ink},
+ npn(c,e){leg(c,[[-2,0],[-.6,0]]);leg(c,[[1,-2],[1,-1.2],[.45,-.6]]);leg(c,[[1,2],[1,1.2],[.45,.6]]);c.beginPath();c.moveTo(-.6,-1);c.lineTo(.1,-1);c.arc(.1,0,1,-Math.PI/2,Math.PI/2);c.lineTo(-.6,1);c.closePath();c.fillStyle=lgr(c,-.6,0,1.1,0,'#3a3a3a','#111');c.fill();txt(c,e,e.t.toUpperCase(),.15,0,.38,'#ddd')},
+ sw(c,e){leg(c,[[-2,0],[-1.1,0]]);leg(c,[[1.1,0],[2,0]]);plate(c,-1.1,-1.1,2.2,2.2);rr(c,-.6,-.85,1.2,1.7,.15,e.p.on?lgr(c,0,-.85,0,.85,'#ffffff','#d2d2cc'):lgr(c,0,-.85,0,.85,'#d2d2cc','#ffffff'),'#a5a59c');txt(c,e,e.p.on?'I':'O',0,e.p.on?-.45:.45,.5,e.p.on?'#1a9e3a':'#888')},
+ btn(c,e){leg(c,[[-2,0],[-1,0]]);leg(c,[[1,0],[2,0]]);plate(c,-1,-1,2,2);circ(c,0,0,.7,'#c9c9c2');c.beginPath();c.arc(0,0,e.s.on?.45:.55,0,7);c.fillStyle=e.s.on?'#a01818':lgr(c,0,-.55,0,.55,'#ff5a4f','#c0201a');c.fill();c.fillStyle=K.ink},
+ sw2(c,e){leg(c,[[-2,0],[-1.1,0]]);leg(c,[[1.1,-1],[2,-1]]);leg(c,[[1.1,1],[2,1]]);plate(c,-1.1,-1.3,2.2,2.6);rr(c,-.6,-1,1.2,2,.15,e.p.pos?lgr(c,0,-1,0,1,'#d2d2cc','#ffffff'):lgr(c,0,-1,0,1,'#ffffff','#d2d2cc'),'#a5a59c');c.fillStyle='#888';c.beginPath();c.moveTo(0,-.75);c.lineTo(-.2,-.45);c.lineTo(.2,-.45);c.fill();c.beginPath();c.moveTo(0,.75);c.lineTo(-.2,.45);c.lineTo(.2,.45);c.fill();c.fillStyle=K.ink},
+ swx(c,e){for(const y of[-1,1]){leg(c,[[-2,y],[-1.1,y]]);leg(c,[[1.1,y],[2,y]])}plate(c,-1.1,-1.4,2.2,2.8);rr(c,-.6,-1.05,1.2,2.1,.15,e.p.x?lgr(c,0,-1,0,1,'#d2d2cc','#ffffff'):lgr(c,0,-1,0,1,'#ffffff','#d2d2cc'),'#a5a59c');txt(c,e,'✕',0,0,.6,'#888')},
+ fuse(c,e){legs(c,1.2);rr(c,-.8,-.32,1.6,.64,.1,'rgba(200,228,250,.45)','#8fb3c9');c.save();c.strokeStyle=e.s.b?'#333':'#b87333';c.lineWidth=.05;if(e.s.b){ln(c,[[-.8,0],[-.25,.08]]);ln(c,[[.8,0],[.25,-.06]]);c.fillStyle='rgba(60,60,60,.35)';c.fillRect(-.8,-.3,1.6,.6)}else ln(c,[[-.8,0],[.8,0]]);c.restore();for(const x of[-1.2,.8])rr(c,x,-.4,.4,.8,.08,lgr(c,0,-.4,0,.4,'#e8e8e8','#9d9d9d'),'#777')},
+ mcb(c,e){legs(c,1);rr(c,-1,-1.35,2,2.7,.12,lgr(c,-1,0,1,0,'#ffffff','#e3e3e3'),'#9a9a9a');c.fillStyle='#777';dot(c,-.7,0,.14);dot(c,.7,0,.14);rr(c,-.35,-.95,.7,1.1,.08,'#2b2b2b',0);rr(c,-.25,e.p.on?-.9:-.3,.5,.45,.06,'#0e0e0e','#555');rr(c,-.25,.4,.5,.22,.04,e.p.on?'#d22':'#1a9e3a',0);txt(c,e,'C'+e.p.A,0,.95,.36,'#333')},
+ rcd(c,e){for(const y of[-1,1]){leg(c,[[-2,y],[-1.4,y]]);leg(c,[[1.4,y],[2,y]])}rr(c,-1.4,-1.85,2.8,3.7,.12,lgr(c,-1.4,0,1.4,0,'#ffffff','#e3e3e3'),'#9a9a9a');c.fillStyle='#777';for(const y of[-1,1]){dot(c,-1.15,y,.13);dot(c,1.15,y,.13)}rr(c,-.45,-1.4,.9,1.2,.08,'#2b2b2b',0);rr(c,-.35,e.p.on?-1.35:-.7,.7,.45,.06,'#1c4fb8','#555');rr(c,-.25,.05,.5,.22,.04,e.p.on?'#d22':'#1a9e3a',0);rr(c,.45,.55,.5,.45,.06,'#f2c200','#8a7000');txt(c,e,'T',.7,.78,.32,'#333');txt(c,e,'ΔI '+e.p.mA+'mA',-.3,1.3,.3,'#333')},
+ sock(c,e){for(const[y,col]of[[-2,WC.L],[0,WC.N],[2,WC.PE]])leg(c,[[-2,y],[-1,y]],col);plate(c,-1,-1.7,2.9,3.4);circ(c,.45,0,1.15,lgr(c,0,-1.15,0,1.15,'#e9e9e4','#cfcfc8'));c.fillStyle='#c0c4c8';c.fillRect(.3,-1.2,.3,.28);c.fillRect(.3,.92,.3,.28);c.fillStyle='#333';dot(c,.0,0,.17);dot(c,.9,0,.17);
+  if(e.p.W>0){c.beginPath();c.arc(.45,0,.8,0,7);c.fillStyle='#262626';c.fill();rr(c,.35,.75,.2,1.2,.05,'#262626',0);txt(c,e,fmt(e.p.W,'W'),.45,0,.3,'#fff',500)}if(e.p.leak)txt(c,e,'!',1.55,-1.4,.8,'#e5484d')},
+ load(c,e){const a=Math.min(1,(e.s.pf||0)/e.p.W);legs(c,1.3);glow(c,0,0,1.9,'#ff4d1a',a*.6);rr(c,-1.3,-.85,2.6,1.7,.75,lgr(c,0,-.85,0,.85,'#ffffff','#d9dde0'),'#9aa1a6');rr(c,-.7,-.2,1,.4,.1,'#dde3e8','#9aa1a6');circ(c,.75,0,.18,a>.03?'#ff3b1f':'#7a2a20');txt(c,e,'°C',-.2,0,.28,'#666')},
+ mot(c,e){legs(c,1.05);rr(c,-1.05,-.85,2.1,1.7,.25,lgr(c,0,-.85,0,.85,'#9aa3ad','#5b636b'),'#41484f');circ(c,0,0,.62,'#3a4047');c.save();c.rotate(e.s.a||0);c.fillStyle='#c9d1d8';for(let k=0;k<3;k++){c.rotate(Math.PI*2/3);c.beginPath();c.ellipse(.3,0,.28,.11,0,0,7);c.fill()}c.restore();c.fillStyle='#222';dot(c,0,0,.1);c.fillStyle=K.ink},
+ buz(c,e){legs(c,.85);circ(c,0,0,.85,lgr(c,0,-.85,0,.85,'#333','#0d0d0d'));c.fillStyle='#000';dot(c,0,0,.16);c.fillStyle=K.ink;if(Math.abs(e.I[0])>.005){c.save();c.strokeStyle=K.sel;c.lineWidth=.08;for(const r of[1.1,1.45]){c.beginPath();c.arc(0,0,r,-2.4,-.75);c.stroke()}c.restore()}},
+ gnd(c){leg(c,[[0,0],[0,.55]],WC.PE);c.fillStyle='#8b6b4a';c.fillRect(-1,.55,2,.8);c.save();c.strokeStyle='#6f5338';c.lineWidth=.05;for(let x=-.9;x<1;x+=.3)ln(c,[[x,.75],[x+.15,.95]]);c.restore();rr(c,-.09,.45,.18,.85,.05,'#c87533','#8a4a1c')},
+ tst(c,e){const on=Math.sqrt(e.s.v2||0)>60;leg(c,[[0,2],[0,.4]],'#c0c6cc');c.save();c.lineWidth=.2;c.strokeStyle='#c0c6cc';ln(c,[[0,1.9],[0,.4]]);c.restore();rr(c,-.42,-2.2,.84,2.7,.35,'rgba(242,194,0,.85)','#a88600');glow(c,0,-.6,1.3,'#ff6a00',on?1:0);rr(c,-.15,-.95,.3,.7,.12,on?'#ff6a00':'#7d5a3a','#5a3c20')},
+ am(c,e){RL._meter(c,e,fmt(topo.ac?rms(e):e.I[0],'A'))},vm(c,e){RL._meter(c,e,fmt(topo.ac?Math.sqrt(e.s.v2||0):e.s.vi||0,'V'))},
+ _meter(c,e,s){leg(c,[[-2,0],[-1.25,0]],'#d33');leg(c,[[1.25,0],[2,0]],'#333');rr(c,-1.25,-1.15,2.5,2.3,.25,lgr(c,0,-1.15,0,1.15,'#ffcc2e','#e0a800'),'#8a6a00');rr(c,-1,-.9,2,.9,.1,'#c7d3b6','#55604a');txt(c,e,s.replace(' ',''),0,-.45,.42,'#1d2418',600);circ(c,0,.5,.32,'#2b2b2b');txt(c,e,e.t==='am'?'A':'V',.8,.55,.32,'#333')},
+ rel(c,e){RL._relay(c,e,e.s.on,'#2a5bd7','RELAY')},imp(c,e){RL._relay(c,e,e.s.st,'#8e959c','Τ')},tmr(c,e){RL._relay(c,e,e.s.left>0,'#8e959c','ΧΡ')},
+ _relay(c,e,on,col,l){for(const y of[-1,1]){leg(c,[[-2,y],[-1.3,y]]);leg(c,[[1.3,y],[2,y]])}rr(c,-1.3,-1.45,2.6,2.9,.15,lgr(c,0,-1.45,0,1.45,col,'#20334f'),'#14223a');txt(c,e,l,0,-.3,l.length>2?.45:.8,'#fff');circ(c,.8,.95,.16,on?'#3ef07a':'#1d3b26');txt(c,e,on?'ON':'OFF',-.25,.95,.3,'#e8eef8',500)},
+ trf(c,e){for(const y of[-1,1]){leg(c,[[-2,y],[-1.5,y]]);leg(c,[[1.5,y],[2,y]])}rr(c,-1.5,-1.6,3,3.2,.08,lgr(c,0,-1.6,0,1.6,'#6c737a','#3f454b'),'#2c3136');c.fillStyle='#2c3136';c.fillRect(-.25,-1.6,.5,3.2);for(const s of[-1,1]){rr(c,s>0?.3:-1.3,-1.2,1,2.4,.15,lgr(c,0,-1.2,0,1.2,'#d98a45','#a35a1e'),'#7a3f10')}txt(c,e,e.p.V1+'V',-.8,0,.3,'#fff');txt(c,e,e.p.V2+'V',.8,0,.3,'#fff')},
+ pir(c,e){const on=e.s.left>0;legs(c,1);plate(c,-1,-1,2,2);c.beginPath();c.arc(0,.1,.7,Math.PI,0);c.closePath();c.fillStyle=on?'rgba(255,90,60,.55)':'rgba(255,255,255,.9)';c.fill();c.strokeStyle='#bbb';c.stroke();circ(c,.65,-.7,.12,on?'#ff3b1f':'#9a9a9a');txt(c,e,'PIR',0,.6,.32,'#777')},
+ thr(c,e){const on=e.p.T<e.p.set;legs(c,1);plate(c,-1,-1.1,2,2.2);rr(c,-.75,-.85,1.5,.7,.08,'#cfe0d4','#5f7a66');txt(c,e,num(e.p.T)+'°',0,-.5,.42,'#1d2a20');circ(c,0,.5,.35,'#e2e2dc');circ(c,.65,.75,.1,on?'#ff6a00':'#9a9a9a')},
+ pcell(c,e){const on=e.p.L<e.p.th;legs(c,1);rr(c,-1,-1,2,2,.2,lgr(c,0,-1,0,1,'#6b737c','#40464c'),'#2c3136');circ(c,0,-.15,.5,`rgba(255,240,150,${.2+.7*e.p.L/100})`);circ(c,.65,.7,.12,on?'#3ef07a':'#1d3b26')},
+ isrc(c,e){legs(c,1);rr(c,-1,-.9,2,1.8,.2,lgr(c,0,-.9,0,.9,'#5d6670','#353b42'),'#22272c');txt(c,e,fmt(e.p.I/1000,'A').replace(' ',''),0,-.25,.4,'#fff');c.fillStyle='#ffd23f';ah(c,.6,.45,-.6,.45,.35);c.save();c.strokeStyle='#ffd23f';ln(c,[[.6,.45],[-.4,.45]]);c.restore()},
+ kwh(c,e){legs(c,1.2);rr(c,-1.2,-1.1,2.4,2.2,.15,lgr(c,0,-1.1,0,1.1,'#f4f4f4','#d6d6d6'),'#888');rr(c,-.95,-.8,1.9,.7,.08,'#1b2b22',0);txt(c,e,((e.s.E||0)/3.6e6).toFixed(4),0,-.45,.36,'#59f08f');txt(c,e,'kWh',0,.35,.38,'#333');circ(c,.7,.75,.1,Math.abs(e.I[0])>.01?'#ff3b1f':'#888')},
+};
+for(const k in RL)if(T[k])T[k].rl=RL[k];
+T.pnp.rl=RL.npn;
+T.mcb.box=[-2,-1.4,2,1.4];T.mcb.lo=[0,2];for(const k of['am','vm','kwh','thr','sw'])T[k].box=[-2,-1.2,2,1.2];T.lamp.box=[-2,-1.3,2,1];
+
 /* palette */
 const PAL=[
- ['Πηγές',[['bat','Μπαταρία 9V'],['bat','Μπαταρία 1,5V',{V:1.5,r:.2}],['ac','Πηγή AC 12V']]],
- ['Εγκατάσταση',[['sup','Παροχή 230V'],['mcb','Μικροαυτόματος'],['rcd','Διαφορικός (ΡΔ)'],['fuse','Ασφάλεια τήξεως',{A:10}],['sw','Διακόπτης'],['sw2','Αλέ-ρετούρ'],['swx','Κομιτατέρ'],['btn','Μπουτόν'],['imp','Τηλεδιακόπτης'],['lamp','Λάμπα 230V',{V:230,W:60}],['sock','Πρίζα σούκο'],['load','Συσκευή 2000W'],['gnd','Γείωση'],['hum','Άνθρωπος'],['tst','Δοκιμαστικό']]],
+ ['Πηγές',[['bat','Μπαταρία 9V'],['bat','Μπαταρία 1,5V',{V:1.5,r:.2}],['ac','Πηγή AC 12V'],['isrc','Πηγή ρεύματος'],['trf','Μετασχηματιστής']]],
+ ['Εγκατάσταση',[['sup','Παροχή 230V'],['mcb','Μικροαυτόματος'],['rcd','Διαφορικός (ΡΔ)'],['fuse','Ασφάλεια τήξεως',{A:10}],['sw','Διακόπτης'],['sw2','Αλέ-ρετούρ'],['swx','Κομιτατέρ'],['btn','Μπουτόν'],['imp','Τηλεδιακόπτης'],['tmr','Χρονικό κλιμακοστασίου'],['rel','Ρελέ ισχύος 230V',{R:4600,A:20}],['pir','Ανιχνευτής κίνησης'],['thr','Θερμοστάτης'],['pcell','Φωτοκύτταρο'],['lamp','Λάμπα 230V',{V:230,W:60}],['sock','Πρίζα σούκο'],['load','Συσκευή 2000W'],['mot','Ανεμιστήρας 230V',{R:800}],['buz','Κουδούνι 230V',{R:5000}],['gnd','Γείωση'],['hum','Άνθρωπος'],['tst','Δοκιμαστικό']]],
  ['Ηλεκτρονικά',[['res','Αντίσταση'],['pot','Ποτενσιόμετρο'],['ldr','Φωτοαντίσταση'],['cap','Πυκνωτής'],['ind','Πηνίο'],['dio','Δίοδος'],['zen','Zener'],['led','LED κόκκινο'],['led','LED πράσινο',{c:'πράσινο'}],['led','LED μπλε',{c:'μπλε'}],['npn','Τρανζίστορ NPN'],['pnp','Τρανζίστορ PNP'],['rel','Ρελέ']]],
  ['Φορτία',[['lamp','Λαμπάκι 12V'],['mot','Κινητήρας'],['buz','Βομβητής']]],
- ['Όργανα',[['am','Αμπερόμετρο'],['vm','Βολτόμετρο']]]];
+ ['Όργανα',[['am','Αμπερόμετρο'],['vm','Βολτόμετρο'],['kwh','Μετρητής ενέργειας']]]];
 
 /* examples */
 const EX=[
@@ -375,7 +463,10 @@ const EX=[
   w:[['L',[[5,6],[7,6]]],['L',[[11,6],[21,6]]],['L',[[13,6],[13,7]]],['L',[[17,6],[17,7]]],['K',[[21,10],[21,11]]],['N',[[5,8],[6,8],[6,17],[21,17]]],['N',[[17,11],[17,17]]],['N',[[21,15],[21,17]]],['N',[[13,11],[13,17]]]]},
  {g:'Εγκαταστάσεις',n:'Τηλεδιακόπτης με μπουτόν',s:.02,i:'<p>Ο τηλεδιακόπτης αλλάζει κατάσταση με κάθε παλμό στο πηνίο του. Με απλά μπουτόν, από όσα σημεία θέλεις, ανάβεις και σβήνεις την ίδια λάμπα.</p><ul><li>Κράτα πατημένο ένα μπουτόν για μια στιγμή και άφησέ το.</li></ul>',
   e:[['sup',3,8,0,{}],['mcb',9,6,0,{A:10}],['btn',15,9,1,{}],['btn',19,9,1,{}],['imp',25,14,0,{R:4600,A:20}],['lamp',31,17,1,{V:230,W:60}]],
-  w:[['L',[[5,6],[7,6]]],['L',[[11,6],[27,6],[27,13]]],['K',[[15,6],[15,7]]],['K',[[19,6],[19,7]]],['K',[[15,11],[15,13],[23,13]]],['K',[[19,11],[19,13]]],['K',[[27,15],[31,15]]],['N',[[5,8],[6,8],[6,21],[31,21],[31,19]]],['N',[[23,15],[23,21]]]]}];
+  w:[['L',[[5,6],[7,6]]],['L',[[11,6],[27,6],[27,13]]],['K',[[15,6],[15,7]]],['K',[[19,6],[19,7]]],['K',[[15,11],[15,13],[23,13]]],['K',[[19,11],[19,13]]],['K',[[27,15],[31,15]]],['N',[[5,8],[6,8],[6,21],[31,21],[31,19]]],['N',[[23,15],[23,21]]]]},
+ {g:'Εγκαταστάσεις',n:'Κουδούνι με μετασχηματιστή',s:.02,i:'<p>Ο μετασχηματιστής κατεβάζει τα 230 V σε ασφαλή 12 V για το κουδούνι. Τα δύο κυκλώματα δεν ενώνονται ηλεκτρικά: η ενέργεια περνά μέσα από το μαγνητικό πεδίο του πυρήνα.</p><ul><li>Κράτα πατημένο το μπουτόν.</li><li>Επίλεξε τον μετασχηματιστή: το ρεύμα του πρωτεύοντος είναι περίπου 19 φορές μικρότερο από του δευτερεύοντος.</li></ul>',
+  e:[['sup',3,8,0,{}],['mcb',9,6,0,{A:10}],['trf',15,7,0,{V1:230,V2:12}],['btn',21,6,0,{}],['buz',25,9,1,{R:60}]],
+  w:[['L',[[5,6],[7,6]]],['L',[[11,6],[13,6]]],['N',[[5,8],[13,8]]],['',[[17,6],[19,6]]],['',[[23,6],[25,6],[25,7]]],['',[[25,11],[25,12],[17,12],[17,8]]]]}];
 
 /* state */
 let els=[],wires=[],sel=null,tool={k:'select'},wcol='',flowE=false,showVals=false,exi=0,undoS=[];
@@ -437,7 +528,7 @@ function step(dt){
   for(let i=0;i<N;i++)if(!isFinite(x[i]))x[i]=0;v=x;if(ok)break}
  Sim.v=v;S.m=1;S.v=v;
  for(const e of els){S.e=e;e.I.fill(0);T[e.t].st(e,S)}
- for(const e of els){const t=T[e.t];S.e=e;const vi=e.n.length>1?S.V(0)-S.V(1):S.V(0);e.s.vi=vi;e.s.i2=ema(e.s.i2||0,e.I[0]*e.I[0],dt,.04);e.s.v2=ema(e.s.v2||0,vi*vi,dt,.04);e.s.pa=ema(e.s.pa||0,vi*e.I[0],dt,.04);if(t.post)t.post(e,dt)}
+ for(const e of els){const t=T[e.t];S.e=e;const vi=e.n.length>1?S.V(0)-S.V(1):S.V(0);e.s.vi=vi;e.s.v0=S.V(0);e.s.i2=ema(e.s.i2||0,e.I[0]*e.I[0],dt,.04);e.s.v2=ema(e.s.v2||0,vi*vi,dt,.04);e.s.pa=ema(e.s.pa||0,vi*e.I[0],dt,.04);if(t.post)t.post(e,dt)}
  Sim.t+=dt;
  if(sel&&sel.k==='e'&&Sim.t>=Sim.scNext){Sim.sc.push([sel.e.s.vi,sel.e.I[0]]);if(Sim.sc.length>300)Sim.sc.shift();Sim.scNext=Sim.t+Sim.speed*6/300}
 }
@@ -451,7 +542,8 @@ function readK(){const o={};for(const i of document.querySelectorAll('#kc i'))o[
 const PK={ink:'#000',mut:'#333',cv:'#fff',grid:'#fff',sel:'#000',k:'#000',panel:'#fff',print:1};
 
 /* rendering */
-function drawEl(c,e){c.save();c.translate(e.x,e.y);c.rotate(e.r*Math.PI/2);c.lineWidth=.1;c.strokeStyle=c.fillStyle=K.ink;T[e.t].dr(c,e);c.restore()}
+let symMode=false;
+function drawEl(c,e){const t=T[e.t];c.save();c.translate(e.x,e.y);c.rotate(e.r*Math.PI/2);c.lineWidth=.1;c.strokeStyle=c.fillStyle=K.ink;(!K.print&&!symMode&&t.rl?t.rl:t.dr)(c,e);c.restore()}
 function pathsOf(e){const t=T[e.t];if(t.paths)return t.paths(e);return t.pins.length>1?[[[t.pins[0],t.pins[1]],e.I[0]]]:[]}
 function dotsAlong(c,P,ph,r){let tot=0;const L=[];for(let k=1;k<P.length;k++){const l=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);L.push(l);tot+=l}
  let s=((ph%SP)+SP)%SP,k=0,acc=0;while(s<tot){while(k<L.length-1&&s>acc+L[k]){acc+=L[k];k++}const f=L[k]?(s-acc)/L[k]:0,x=P[k][0]+(P[k+1][0]-P[k][0])*f,y=P[k][1]+(P[k+1][1]-P[k][1])*f;c.moveTo(x+r,y);c.arc(x,y,r,0,7);s+=SP}}
@@ -541,7 +633,7 @@ const pal=$('#pal');
 pal.innerHTML=`<div class="tools"><button data-tool="select" class="on">Επιλογή</button><button data-tool="wire">Καλώδιο</button></div><label class="wc">Χρώμα καλωδίου<select id="wcol">${Object.entries(WCN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`+
  PAL.map((g,gi)=>`<div><h4>${g[0]}</h4><div class="grid">${g[1].map((it,ii)=>`<button class="tile" data-p="${gi}.${ii}" title="${esc(T[it[0]].n)}"><canvas width="160" height="92"></canvas><span>${esc(it[1])}</span></button>`).join('')}</div></div>`).join('');
 function icons(){pal.querySelectorAll('.tile').forEach(b=>{const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii],t=T[it[0]],c=b.querySelector('canvas').getContext('2d'),e=mk(it[0],0,0,0,it[2]),bx=t.box,s=Math.min(14,160/(bx[2]-bx[0]+1),92/(bx[3]-bx[1]+1));
- c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,160,92);c.setTransform(s,0,0,s,80-(bx[0]+bx[2])/2*s,46-(bx[1]+bx[3])/2*s);c.lineCap='round';c.lineJoin='round';c.lineWidth=.12;c.strokeStyle=c.fillStyle=K.ink;t.dr(c,e)})}
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,160,92);c.setTransform(s,0,0,s,80-(bx[0]+bx[2])/2*s,46-(bx[1]+bx[3])/2*s);c.lineCap='round';c.lineJoin='round';c.lineWidth=.12;c.strokeStyle=c.fillStyle=K.ink;(!symMode&&t.rl?t.rl:t.dr)(c,e)})}
 pal.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.tool)setTool({k:b.dataset.tool});else if(b.dataset.p){const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii];setTool({k:'place',t:it[0],p:it[2],id:b.dataset.p,r:0})}});
 pal.addEventListener('change',ev=>{if(ev.target.id==='wcol'){wcol=ev.target.value;if(sel&&sel.k==='w'){pushUndo();sel.w.c=wcol;save()}}});
 
@@ -590,6 +682,7 @@ $('#play').onclick=togglePlay;
 $('#flow').onclick=()=>{flowE=!flowE;$('#flow').textContent=flowE?'Φορά: ηλεκτρόνια':'Φορά: συμβατική';legend()};
 $('#vals').onclick=()=>{showVals=!showVals;$('#vals').classList.toggle('on',showVals)};
 $('#undo').onclick=undo;
+$('#sym').onclick=()=>{symMode=!symMode;$('#sym').classList.toggle('on',symMode);icons()};
 $('#reset').onclick=()=>{for(const e of els){e.s={};if(e.t==='mcb'||e.t==='rcd')e.p.on=1}Sim.t=0;Sim.v.fill(0);Sim.sc=[];renderSide()};
 $('#clear').onclick=()=>{pushUndo();els=[];wires=[];sel=null;exi=-1;exs.value=-1;rebuild();renderSide()};
 $('#zin').onclick=()=>zoomAt(1.25,view.W/2,view.H/2);$('#zout').onclick=()=>zoomAt(.8,view.W/2,view.H/2);$('#zfit').onclick=()=>{view.touched=0;fit()};
