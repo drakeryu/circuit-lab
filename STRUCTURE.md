@@ -28,7 +28,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
    - print: `printImage` (B/W canvas → PNG), `buildPrint` (drawing + legend table + conductor legend + title block), `window.print()`.
    - scenarios: `MY` user list `{id,n,c,s}` in `localStorage['ckt-lab-my']`; hidden examples `HID` in 'ckt-lab-hid'; renamed examples `NM` in 'ckt-lab-nm' (`exN(i)`). `exi` = example index or 'u'+id; `myOf`, `curName`, `fillEx`, `loadMy`, `scList`, `doRen`.
    - palette `icons()`: renders each part offscreen, measures drawn bounds, fits to tile.
-   - start: restore from `localStorage['ckt-lab-1']` or load example 0; `requestAnimationFrame(frame)`.
+   - start: restore from `localStorage['ckt-lab-1']` (saved `exv`=`exHash(exi)`; if a built-in example changed since, reload it) or load example 0; `requestAnimationFrame(frame)`.
 
 ## Model conventions
 - Ground/datum = pin index -1 in stamps. Supply N & PE bonded to datum (TN system); human/tester/ground connect to datum.
