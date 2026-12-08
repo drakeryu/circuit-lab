@@ -7,6 +7,10 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - `STRUCTURE.md` — this file. `README.md` — user-facing intro (+ install steps).
 - PWA: `manifest.webmanifest`, `sw.js` (cache `ckt-lab-vN`, network-first with cache fallback; bump V when core files change), `icon.svg`, `icon-192.png`, `icon-512.png`. index.html `pwa()` (before `window.__ckt`) adds manifest/icon links and registers sw.js only on http(s) top-level pages (not in the artifact iframe, not file://); toolbar `#inst` shown on `beforeinstallprompt`.
 
+## English UI (top of script)
+- `I18N_EN` = Greek fragment → English (built from every Greek literal/HTML text). Greek stays the internal language (prop values, comparisons). `LANG` from localStorage 'ckt-lab-lang' ("en"/"el"); toolbar `#lang` (data-notr) → `setLang` reloads. In English: `tr(s)` (exact match, else longest-first regex of keys with letter boundaries, Γn→Cn, Πn→Pn, decimal comma→dot, cached), patched canvas fillText/strokeText/measureText, `trStart` translates DOM text + title/placeholder/aria-label/label and keeps a MutationObserver. Add a new Greek UI string ⇒ add it to `I18N_EN`.
+- tests/scenarios.js: regression check for the scenarios manager (rename/load/delete, desktop + phone).
+
 ## index.html layout (top → bottom)
 1. `<style>`: theme vars (`--ink --cv --grid --sel --band`, light/dark via `light-dark()`), layout grid `.app` = palette | stage | side; `@media(max-width:900px)` stacks; `@media print` shows only `#print` (A4 landscape sheet).
 2. Markup: `header.top` (toolbar ids: `ex` scenarios dropdown (my scenarios + examples), `play`, `sym` symbol view, `spd` speed, `flow`, `vals`, `undo`, `redo`, `reset`, `clear`, `scn` scenarios manager, `io` export/import, `ffb` find-the-fault, `prn`, `tour`), `#pal` palette, `#stage>#cv` canvas, `#side` panel, overlays `#meter` (multimeter reading), `#ffbox` (find-the-fault panel), `#tourR/#tourB` (guided tour); modals `#msc` (scenarios: save current, rename, delete with 2-click confirm, restore examples), `#mio` (export/import JSON) and `#mpr` (print), `#print` (print sheet), `#kc` (hidden color probes).
