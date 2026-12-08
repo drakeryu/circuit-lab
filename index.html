@@ -246,7 +246,7 @@ function trInit(){const L=/\p{L}/u,ks=Object.keys(I18N_EN).filter(k=>{const n=(k
 function tr(s){if(LANG!=='en'||typeof s!=='string'||!s)return s;const g=GRK.test(s);if(!g&&!/\d,\d/.test(s))return s;const c=trC.get(s);if(c!==undefined)return c;
  let o=s;if(g){const t=s.trim(),x=I18N_EN[t];if(x!==undefined)o=s.replace(t,x);else{if(!trRe)trInit();o=s.replace(trRe,m=>I18N_EN[m]);o=o.replace(/(^|[^\p{L}])Γ(\d+)/gu,'$1C$2').replace(/(^|[^\p{L}])Π(\d*)(?![\p{L}])/gu,'$1P$2')}}
  o=o.replace(/(\d),(\d)/g,'$1.$2');if(trC.size>6000)trC.clear();trC.set(s,o);return o}
-(function(){if(LANG!=='en')return;const P=CanvasRenderingContext2D.prototype;for(const m of['fillText','strokeText','measureText']){const f=P[m];P[m]=function(t,...a){return f.call(this,tr(String(t)),...a)}}})();
+(function(){const P=CanvasRenderingContext2D.prototype;for(const m of['fillText','strokeText','measureText']){const f=P[m];P[m]=function(t,...a){return f.call(this,tr(String(t)),...a)}}})();
 const TRA=['title','placeholder','aria-label','label'];
 function trEl(root){if(LANG!=='en'||!root)return;if(root.nodeType===3){if(!root.parentElement||!root.parentElement.closest('[data-notr],textarea,script,style')){const v=tr(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}
  if(root.nodeType!==1||root.closest('[data-notr],script,style'))return;
@@ -255,7 +255,7 @@ function trEl(root){if(LANG!=='en'||!root)return;if(root.nodeType===3){if(!root.
  for(const e of els)for(const a of TRA){const v=e.getAttribute(a);if(v&&GRK.test(v))e.setAttribute(a,tr(v))}}
 function trStart(){if(LANG!=='en')return;document.documentElement.lang='en';document.title=tr(document.title);trEl(document.body);
  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trEl(m.target);else if(m.type==='attributes')trEl(m.target);else m.addedNodes.forEach(trEl)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TRA})}
-function setLang(l){try{localStorage.setItem('ckt-lab-lang',JSON.stringify(l))}catch(_){}location.reload()}
+function setLang(l){try{localStorage.setItem('ckt-lab-lang',JSON.stringify(l))}catch(_){}if(l==='el'){location.reload();return}LANG='en';trC.clear();trStart();try{fillEx();renderSide();icons()}catch(_){}const b=document.getElementById('lang');b.textContent='ΕΛ';b.title='Ελληνικά'}
 
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),cx=cv.getContext('2d');
