@@ -14,6 +14,8 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
    - drawing helpers: `ln dot circ rc ut ah glow leads` (local units, 1 unit = 1 grid cell).
    - `/* component types */` — `def(key,{...})` registry `T`. Type fields: `n` name, `ds` designator prefix (R,C,F,S…), `pins` [[x,y]], `pn` pin names, `box`, `lo` label offset, `d` defaults, `pd` prop defs `[key,label,unit,kind(chk|sel|rng|txt|num),opts]`, `info` (Greek teaching text), `nl` nonlinear flag, `st(e,S)` stamp, `post(e,dt)` after-step state (trips, burn, cap/ind memory), `click(e)` toggle, `status(e)`, `lb(e)` label, `paths(e)` current-dot paths `[[pts,i]]`, `dr(c,e)` IEC symbol draw, `rl(c,e)` realistic draw (set from `RL` map).
    - Types: bat ac sup res pot ldr cap ind lamp led dio zen npn pnp sw btn sw2 swx fuse mcb rcd sock load mot buz hum gnd tst am vm rel imp; `/* extra components */`: trf (ideal transformer via controlled-source stamps) tmr (staircase timer, real seconds) pir thr pcell isrc kwh.
+   - `/* motors and three-phase */`: sup3 (L1-L3,N,PE; 120° shift), mcb3, km1 (series R-L companion `rlSt`), ka3 (delta R-L; rotation sign from space-vector angle of pin voltages, hum on missing phase).
+   - `/* control gear */`: km contactor (A1 A2, 1-6, 13-14 NO, 21-22 NC, `fail` prop), ka aux relay (A1 A2, 11 com/12 NC/14 NO), th3 thermal overload (mains pass-through, 95-96 NC / 97-98 NO, trip on rms>Ir), thc changeover thermostat (C/NC/NO), pil pilot lamp. `pinTxt` prints terminal numbers in symbol/print view.
    - `/* realistic drawings */`: `RL` map (photo-like parts: resistor colour bands from value, LED dome, DIN breakers, wall-switch plates, multimeter with live LCD…), helpers `rr lgr leg legs txt plate`.
    - View mode: canvas uses `rl` by default; `symMode` (toolbar «Σύμβολα» = print preview) and print (`K.print`) use `dr` IEC symbols. `drawEl` picks.
    - `PAL` palette groups (type + preset props). `EX` examples `{g,n,s(speed),i(html),e:[[t,x,y,rot,props]],w:[[color,[[x,y]...]]]}`.
@@ -31,7 +33,8 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - `e.I[k]` = current entering element at pin k from the wire. Dots move along +I (conventional); `flowE` reverses (electron flow).
 - AC shown in slow motion via `Sim.speed` (×0.02 → 50 Hz ≈ 1 cycle/s). RMS via EMA τ=40 ms sim time (`e.s.i2`, `e.s.v2`).
 - Trips: fuse/mcb rms > In; rcd rms(I_L+I_N) > IΔn; lamp burns at 3.5×W; LED burns > 80 mA.
-- Debug hook: `window.__ckt` {T, EX, loadEx, step, els, topo, Sim, flows}.
+- Debug hook: `window.__ckt` {rebuild, wires, T, EX, loadEx, step, els, topo, Sim, flows}.
+- EX[16]/EX[17] = George's fan + thermostat + KA/KM panel (original from shared chat, and corrected version: original has a backfeed via 97-98 → 22-21 → KA coil that makes KA/KM chatter when the thermal trips).
 
 ## Add a component
 `def('key',{n:'Όνομα',ds:'X',d:{...},pd:[...],info:'...',st(e,S){...},dr(c,e){...}})` then add `['key','Label',{preset}]` to a `PAL` group.
