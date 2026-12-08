@@ -36,7 +36,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 - AC shown in slow motion via `Sim.speed` (×0.02 → 50 Hz ≈ 1 cycle/s). RMS via EMA τ=40 ms sim time (`e.s.i2`, `e.s.v2`).
 - Trips: fuse/mcb rms > In; rcd rms(I_L+I_N) > IΔn; lamp burns at 3.5×W; LED burns > 80 mA.
 - Debug hook: `window.__ckt` {rebuild, wires, T, EX, loadEx, step, els, topo, Sim, flows}.
-- EX[16]/EX[17] = George's fan + thermostat + KA/KM panel (original from shared chat, and corrected version: original has a backfeed via 97-98 → 22-21 → KA coil that makes KA/KM chatter when the thermal trips).
+- EX[16]/EX[17] = George's fan + thermostat + KA/KM panel. 16 = original from shared chat (backfeed 97-98 → 22-21 → KA coil makes KA/KM chatter when the thermal trips). 17 = fix with ONE red lamp: thermostat fed straight from control L, thermal 95-96 moved in series with KM coil (KA 14 → 95-96 → KM A1), red lamp fed by thermostat NC → KM 21-22 and by L → 97-98.
 
 ## Add a component
 `def('key',{n:'Όνομα',ds:'X',d:{...},pd:[...],info:'...',st(e,S){...},dr(c,e){...}})` then add `['key','Label',{preset}]` to a `PAL` group.
