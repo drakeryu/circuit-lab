@@ -86,6 +86,14 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
 .box .f label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 .box img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff}
 #print{display:none}
+#psq{width:100%;margin-bottom:8px;box-sizing:border-box;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
+.meter{right:10px;bottom:10px;background:var(--panel);border:2px solid #e5484d;border-radius:8px;padding:6px 10px;font-size:14px;align-items:center}
+.ffbox{left:50%;top:10px;transform:translateX(-50%);width:min(560px,calc(100% - 20px));background:var(--panel);border:2px solid #f0a000;border-radius:10px;padding:10px 12px;display:block;font-size:14px;z-index:3;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.ffbox p{margin:4px 0}.ffbox .ffm{font-weight:600}
+#tourR{position:fixed;border:3px solid #ffb000;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;z-index:20;transition:all .2s}
+#tourB{position:fixed;z-index:21;background:var(--panel);color:var(--ink);border-radius:12px;padding:14px;width:min(340px,calc(100vw - 20px));box-sizing:border-box;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#tourB p{margin:6px 0}#tourB .row{align-items:center}
+[hidden]{display:none!important}
 @media(max-width:900px){
  body{display:block;height:auto}
  .app{display:block}
@@ -93,8 +101,12 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
  .pal>div,.pal>label{flex:none}
  .pal h4{display:none}
  .grid{display:flex;gap:6px}
- .tools{display:flex;flex-direction:column}
+ .tools{display:grid;grid-template-columns:auto auto;gap:4px;align-content:start}
+ .tools button{min-height:36px;padding:4px 8px}
+ .pal{align-items:flex-start}
  .tile{width:84px}
+ #psq{width:150px;flex:none;margin:0}
+ .ffbox{top:auto;bottom:56px}
  .stage{height:62vh}
  .hint{display:none}
  .side{border-left:0;border-top:1px solid var(--line)}
@@ -102,7 +114,7 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
  .bar{flex-wrap:nowrap;overflow-x:auto;margin:0;width:100%;padding-bottom:4px;scrollbar-width:thin}
  .bar>*{flex:none}.bar #ex{max-width:72vw}
  .scr{flex-wrap:wrap}.scr span,.scr input{flex-basis:100%}
- button,select,input[type=number],input[type=text]{min-height:44px}
+ button,select,input[type=number],input[type=text],input[type=search]{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 @media print{
@@ -120,6 +132,8 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
  #print .leg{flex:none}
  #print .tb{margin-top:auto}
  #print .tb td:first-child{width:22mm;font-weight:700}
+ #print .sheet.bom{display:block;height:auto;break-before:page;page-break-before:always;margin-top:0}
+ #print .bom h2{margin:0 0 2mm;font-size:16px}#print .bom p{margin:0 0 3mm}
 }
 </style>
 </head>
@@ -133,12 +147,15 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
   <button id="flow">Φορά: συμβατική</button>
   <button id="vals">Ενδείξεις</button>
   <button id="sym" title="Προβολή εκτύπωσης: ηλεκτρολογικά σύμβολα">Σύμβολα</button>
-  <button id="undo">Αναίρεση</button>
+  <button id="undo" title="Ctrl+Z">Αναίρεση</button>
+  <button id="redo" title="Ctrl+Y">Επανάληψη</button>
   <button id="reset">Επανεκκίνηση</button>
   <button id="clear">Νέο</button>
   <button id="scn">Σενάρια</button>
   <button id="io">Εξαγωγή / Εισαγωγή</button>
+  <button id="ffb" title="Εξάσκηση: βρες μια κρυφή βλάβη">Βρες τη βλάβη</button>
   <button id="prn">Εκτύπωση / PDF</button>
+  <button id="tour">Ξενάγηση</button>
  </div>
 </header>
 <main class="app">
@@ -149,6 +166,8 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
   <div class="ov zoom"><button id="zin" aria-label="Μεγέθυνση">+</button><button id="zout" aria-label="Σμίκρυνση">−</button><button id="zfit">Προσαρμογή</button></div>
   <div class="ov legend" id="legend"></div>
   <div class="tip" id="tip"></div>
+  <div class="ov meter" id="meter" hidden></div>
+  <div class="ov ffbox" id="ffbox" hidden></div>
  </section>
  <aside class="side" id="side"></aside>
 </main>
@@ -173,11 +192,13 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
   <label>Σχεδίασε<input type="text" id="pa"></label>
   <label>Αρ. σχεδίου<input type="text" id="pn" value="Η-01"></label>
  </div>
+ <label class="small"><input type="checkbox" id="pbom" checked> Κατάλογος υλικών (2η σελίδα)</label>
  <img id="pimg" alt="Προεπισκόπηση σχεδίου">
- <p class="small">Το σχέδιο τυπώνεται σε A4 οριζόντια, ασπρόμαυρο, με κωδικούς εξαρτημάτων (R1, F1, S1…), υπόμνημα και πινακίδα. Στο παράθυρο εκτύπωσης διάλεξε «Αποθήκευση ως PDF». Αν η εκτύπωση δεν ανοίξει εδώ, άνοιξε το αρχείο index.html απευθείας στον browser σου.</p>
- <div class="row"><button id="pgo" class="on">Εκτύπωση</button><button id="px">Κλείσιμο</button></div>
+ <p class="small">Το σχέδιο τυπώνεται σε A4 οριζόντια, ασπρόμαυρο, με κωδικούς εξαρτημάτων (R1, F1, S1…), υπόμνημα και πινακίδα. «Λήψη PDF» φτιάχνει το αρχείο κατευθείαν, χωρίς παράθυρο εκτύπωσης.</p>
+ <div class="row"><button id="ppdf" class="on">Λήψη PDF</button><button id="pgo">Εκτύπωση</button><button id="px">Κλείσιμο</button><span class="small" id="pmsg"></span></div>
 </div></div>
 <div id="print"></div>
+<div id="tourR" hidden></div><div id="tourB" role="dialog" aria-label="Ξενάγηση" hidden></div>
 <span id="kc" style="display:none"><i data-c="ink" style="color:var(--ink)"></i><i data-c="mut" style="color:var(--mut)"></i><i data-c="cv" style="color:var(--cv)"></i><i data-c="grid" style="color:var(--grid)"></i><i data-c="sel" style="color:var(--sel)"></i><i data-c="k" style="color:var(--k)"></i><i data-c="panel" style="color:var(--panel)"></i></span>
 <script>
 {
@@ -598,7 +619,8 @@ const EX=[
    ['',[[43,-10],[45,-10],[45,-19],[21,-19],[21,2]]],['N',[[17,2],[17,-2]]],['',[[19,2],[19,-23]]],['',[[35,-11],[35,-12],[27,-12],[27,3]]],['',[[29,3],[29,-23]]],['',[[30,3],[30,1],[22,1],[22,2]]]]}];
 
 /* state */
-let els=[],wires=[],sel=null,tool={k:'select'},wcol='',flowE=false,showVals=false,exi=0,undoS=[];
+let els=[],wires=[],sel=null,tool={k:'select'},wcol='',flowE=false,showVals=false,exi=0,undoS=[],redoS=[];
+let FF=null,clip=null;const PR={a:null,b:null,m:0,q:0};// find-fault state, copy buffer, multimeter probes
 const view={ox:0,oy:0,z:22,W:0,H:0,dpr:1,needFit:true};
 const Sim={t:0,v:new Float64Array(0),run:true,speed:1,sc:[],scNext:0};
 let topo={P:[],edges:[],order:[],N:0,nl:false,ac:false,gnd:false},A=new Float64Array(0),B=new Float64Array(0);
@@ -606,8 +628,8 @@ const rot=(q,r)=>r===1?[-q[1],q[0]]:r===2?[-q[0],-q[1]]:r===3?[q[1],-q[0]]:[q[0]
 const wp=(e,q)=>{const p=rot(q,e.r);return[e.x+p[0],e.y+p[1]]};
 function mk(t,x,y,r,p){return{t,x,y,r:r||0,p:Object.assign({},T[t].d,p||{}),s:{},I:T[t].pins.map(()=>0),ph:[]}}
 function ser(){return JSON.stringify({v:1,e:els.map(e=>[e.t,e.x,e.y,e.r,e.p]),w:wires.map(w=>[w.a[0],w.a[1],w.b[0],w.b[1],w.c])})}
-function load(str){const o=JSON.parse(str);if(!o||!Array.isArray(o.e))throw 0;els=o.e.filter(a=>T[a[0]]).map(a=>mk(a[0],+a[1],+a[2],+a[3],a[4]));wires=(o.w||[]).map(a=>({a:[+a[0],+a[1]],b:[+a[2],+a[3]],c:WCN[a[4]]!==undefined?a[4]:''}));sel=null;rebuild()}
-function pushUndo(){undoS.push(ser());if(undoS.length>80)undoS.shift()}
+function load(str){const o=JSON.parse(str);if(!o||!Array.isArray(o.e))throw 0;if(FF){FF=null;$('#ffbox').hidden=true;$('#ffb').classList.remove('on')}els=o.e.filter(a=>T[a[0]]).map(a=>mk(a[0],+a[1],+a[2],+a[3],a[4]));wires=(o.w||[]).map(a=>({a:[+a[0],+a[1]],b:[+a[2],+a[3]],c:WCN[a[4]]!==undefined?a[4]:''}));sel=null;rebuild()}
+function pushUndo(){redoS.length=0;undoS.push(ser());if(undoS.length>80)undoS.shift()}
 let svT=0;function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('ckt-lab-1',JSON.stringify({c:ser(),exi,exv:exHash(exi),speed:Sim.speed}))}catch(_){}},300)}
 // fingerprint of a built-in example, so a stale autosave of an updated example is replaced on start
 function exHash(i){const x=EX[i];if(!x)return 0;const t=JSON.stringify([x.e,x.w]);let h=0;for(let k=0;k<t.length;k++)h=(h*31+t.charCodeAt(k))|0;return h}
@@ -623,7 +645,7 @@ function rebuild(){
  for(const w of wires){const ax=w.a[0],ay=w.a[1],dx=w.b[0]-ax,dy=w.b[1]-ay,L2=dx*dx+dy*dy;if(!L2)continue;const on=[];
   P.forEach((p,i)=>{if(i===w.pa||i===w.pb)return;const px=p.x-ax,py=p.y-ay;if(px*dy-py*dx!==0)return;const t=(px*dx+py*dy)/L2;if(t>0&&t<1)on.push([t,i])});
   on.sort((a,b)=>a[0]-b[0]);const sq=[w.pa,...on.map(o=>o[1]),w.pb];
-  for(let k=1;k<sq.length;k++){edges.push({a:sq[k-1],b:sq[k],i:0,ph:0});P[sq[k-1]].deg++;P[sq[k]].deg++}}
+  for(let k=1;k<sq.length;k++){if(!w.fx)edges.push({a:sq[k-1],b:sq[k],i:0,ph:0,w});P[sq[k-1]].deg++;P[sq[k]].deg++}}
  const par=P.map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
  for(const E of edges)par[f(E.a)]=f(E.b);
  const nm=new Map();P.forEach((p,i)=>{const r=f(i);if(!nm.has(r))nm.set(r,nm.size);p.n=nm.get(r)});
@@ -635,7 +657,7 @@ function rebuild(){
  const N=nm.size;
  topo={P,edges,order,N,nl:els.some(e=>T[e.t].nl),ac:els.some(e=>e.t==='ac'||e.t==='sup'),gnd:els.some(e=>e.t==='gnd'||e.t==='sup')};
  A=new Float64Array(N*N);B=new Float64Array(N);Sim.v=new Float64Array(N);
- desig();save();
+ desig();save();probeRenode();
 }
 function desig(){const cnt={};for(const e of els){const d=T[e.t].ds;if(!d){e.dn='';continue}cnt[d]=(cnt[d]||0)+1;e.dn=d+cnt[d]}}
 
@@ -654,13 +676,13 @@ function step(dt){
  const N=topo.N;if(!N){Sim.t+=dt;return}
  S.N=N;S.dt=dt;S.t=Sim.t+dt;let v=Sim.v;const maxIt=topo.nl?120:1;
  for(let it=0;it<maxIt;it++){A.fill(0);B.fill(0);for(let i=0;i<N;i++)A[i*N+i]=1e-9;S.m=0;S.lim=0;S.v=v;
-  for(const e of els){S.e=e;T[e.t].st(e,S)}
+  for(const e of els){if(e.fx==='open')continue;S.e=e;T[e.t].st(e,S)}
   const x=solve(A,B,N);let ok=!S.lim;for(let i=0;i<N&&ok;i++)if(Math.abs(x[i]-v[i])>1e-6+1e-6*Math.abs(x[i]))ok=false;
   for(let i=0;i<N;i++)if(!isFinite(x[i]))x[i]=0;v=x;if(ok)break}
  Sim.v=v;S.m=1;S.v=v;
- for(const e of els){S.e=e;e.I.fill(0);T[e.t].st(e,S)}
- for(const e of els){const t=T[e.t];S.e=e;const vi=e.n.length>1?S.V(0)-S.V(1):S.V(0);e.s.vi=vi;e.s.v0=S.V(0);e.s.i2=ema(e.s.i2||0,e.I[0]*e.I[0],dt,.04);e.s.v2=ema(e.s.v2||0,vi*vi,dt,.04);e.s.pa=ema(e.s.pa||0,vi*e.I[0],dt,.04);if(t.post)t.post(e,dt)}
- Sim.t+=dt;
+ for(const e of els){S.e=e;e.I.fill(0);if(e.fx!=='open')T[e.t].st(e,S)}
+ for(const e of els){const t=T[e.t];S.e=e;const vi=e.n.length>1?S.V(0)-S.V(1):S.V(0);e.s.vi=vi;e.s.v0=S.V(0);e.s.i2=ema(e.s.i2||0,e.I[0]*e.I[0],dt,.04);e.s.v2=ema(e.s.v2||0,vi*vi,dt,.04);e.s.pa=ema(e.s.pa||0,vi*e.I[0],dt,.04);if(t.post)t.post(e,dt);if(e.fx==='coil')e.s.on=0}
+ probeUpd(dt);Sim.t+=dt;
  if(sel&&sel.k==='e'&&Sim.t>=Sim.scNext){Sim.sc.push([sel.e.s.vi,sel.e.I[0]]);if(Sim.sc.length>300)Sim.sc.shift();Sim.scNext=Sim.t+Sim.speed*6/300}
 }
 function flows(){const P=topo.P,d=new Float64Array(P.length);for(const E of topo.edges)E.i=0;
@@ -694,6 +716,10 @@ function scene(c,o){
   for(const e of els)pathsOf(e).forEach(([pts,i],j)=>{if(Math.abs(i)>1e-6)dotsAlong(c,pts.map(q=>wp(e,q)),e.ph[j]||0,r)});
   c.fillStyle=flowE?'#2f7bff':'#ff8a00';c.fill();c.lineWidth=.04;c.strokeStyle=K.dark?'#000':'#7a3d00';c.stroke()}
  if(sel&&sel.k==='e'&&!pr){const e=sel.e,b=T[e.t].box;c.save();c.translate(e.x,e.y);c.rotate(e.r*Math.PI/2);c.strokeStyle=K.sel;c.lineWidth=.07;c.setLineDash([.25,.18]);c.strokeRect(b[0]-.25,b[1]-.25,b[2]-b[0]+.5,b[3]-b[1]+.5);c.restore()}
+ if(!pr&&sel&&sel.k==='g'){c.save();c.strokeStyle=K.sel;c.lineWidth=.07;c.setLineDash([.25,.18]);for(const e of sel.els){const b=T[e.t].box;c.save();c.translate(e.x,e.y);c.rotate(e.r*Math.PI/2);c.strokeRect(b[0]-.25,b[1]-.25,b[2]-b[0]+.5,b[3]-b[1]+.5);c.restore()}c.setLineDash([]);c.lineWidth=.3;c.strokeStyle=hexA('#3b82f6',.35);for(const w of sel.wires)ln(c,[w.a,w.b]);c.restore()}
+ if(!pr&&drag&&drag.k==='box'){c.save();c.lineWidth=.06;c.setLineDash([.3,.2]);c.strokeStyle=K.sel;c.fillStyle=hexA('#3b82f6',.08);const[a,b]=[drag.a,drag.b];c.fillRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));c.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));c.restore()}
+ if(!pr&&FF&&FF.shown){c.save();c.strokeStyle='#e5484d';c.lineWidth=.12;if(FF.k==='wire'){c.lineWidth=.4;c.strokeStyle=hexA('#e5484d',.6);for(const w of chainOf(FF.tgt))ln(c,[w.a,w.b])}else{const e=FF.tgt,b=T[e.t].box;c.translate(e.x,e.y);c.rotate(e.r*Math.PI/2);c.strokeRect(b[0]-.35,b[1]-.35,b[2]-b[0]+.7,b[3]-b[1]+.7)}c.restore()}
+ if(!pr&&PR.a){for(const[p,col]of[[PR.a,'#e5484d'],[PR.b,'#111']])if(p){c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=.06;c.beginPath();c.arc(p.x,p.y,.32,0,7);c.fill();c.stroke()}}
  if(o.ghost){c.globalAlpha=.5;drawEl(c,o.ghost);c.globalAlpha=1}
  if(o.wpre){c.lineWidth=.1;c.strokeStyle=K.sel;ln(c,o.wpre)}
  // labels
@@ -731,12 +757,15 @@ function hitEl(x,y){for(let i=els.length-1;i>=0;i--){const e=els[i],b=T[e.t].box
 function hitW(x,y){let best=null,bd=.4;for(const w of wires){const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],L2=dx*dx+dy*dy||1;let t=((x-w.a[0])*dx+(y-w.a[1])*dy)/L2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-w.a[0]-t*dx,y-w.a[1]-t*dy);if(d<bd){bd=d;best=w}}return best}
 function setTool(t){tool=t;document.querySelectorAll('#pal [data-tool],#pal .tile').forEach(b=>b.classList.remove('on'));
  if(t.k==='place')document.querySelector(`#pal .tile[data-p="${t.id}"]`)?.classList.add('on');else document.querySelector(`#pal [data-tool=${t.k}]`)?.classList.add('on');
- $('#hint').textContent=t.k==='wire'?'Καλώδιο: σύρε από ακροδέκτη σε ακροδέκτη':t.k==='place'?'Πάτησε στον καμβά για να τοποθετήσεις · R περιστροφή':'Πάτησε εξάρτημα για επιλογή ή χειρισμό · σύρε το κενό για μετακίνηση';
- cv.style.cursor=t.k==='select'?'default':'crosshair'}
+ $('#hint').textContent=t.k==='box'?'Ομάδα: σύρε ένα ορθογώνιο γύρω από τα εξαρτήματα':t.k==='meter'?'Πολύμετρο: πάτησε δύο σημεία (κόκκινος, μετά μαύρος ακροδέκτης)':t.k==='wire'?'Καλώδιο: σύρε από ακροδέκτη σε ακροδέκτη':t.k==='place'?'Πάτησε στον καμβά για να τοποθετήσεις · R περιστροφή':'Πάτησε εξάρτημα για επιλογή ή χειρισμό · σύρε το κενό για μετακίνηση';
+ cv.style.cursor=t.k==='select'?'default':'crosshair';if(typeof meterUI==='function')meterUI()}
 cv.addEventListener('pointerdown',ev=>{if(ev.button>0)return;cv.setPointerCapture(ev.pointerId);const[x,y,sx,sy]=toW(ev);
  if(tool.k==='place'){pushUndo();const e=mk(tool.t,Math.round(x),Math.round(y),tool.r||0,tool.p);els.push(e);rebuild();sel={k:'e',e};if(!ev.shiftKey)setTool({k:'select'});renderSide();return}
  if(tool.k==='wire'){drag={k:'wire',a:[Math.round(x),Math.round(y)],b:null};return}
+ if(tool.k==='meter'){probeClick(x,y);return}
  const e=hitEl(x,y);
+ if(tool.k==='box'||(ev.shiftKey&&!e)){drag={k:'box',a:[x,y],b:[x,y]};return}
+ if(e&&sel&&sel.k==='g'&&sel.els.includes(e)){drag=gDrag(x,y,e);return}
  if(e){const pins=e.pp.map(i=>topo.P[i]);const att=[];for(const w of wires)for(const end of['a','b'])if(pins.some(p=>p.x===w[end][0]&&p.y===w[end][1]))att.push([w,end,w[end][0],w[end][1]]);
   drag={k:'move',e,x0:x,y0:y,ex:e.x,ey:e.y,att,snap:ser(),moved:false};if(e.t==='btn')e.s.on=1;if(!sel||sel.e!==e){sel={k:'e',e};Sim.sc=[];renderSide()}return}
  const w=hitW(x,y);if(w){sel={k:'w',w};renderSide();drag=null;return}
@@ -744,24 +773,28 @@ cv.addEventListener('pointerdown',ev=>{if(ev.button>0)return;cv.setPointerCaptur
 cv.addEventListener('pointermove',ev=>{const[x,y,sx,sy]=toW(ev);hov=[x,y];
  if(drag&&drag.k==='pan'){view.touched=1;view.ox=drag.ox+sx-drag.sx;view.oy=drag.oy+sy-drag.sy}
  else if(drag&&drag.k==='wire')drag.b=[Math.round(x),Math.round(y)];
+ else if(drag&&drag.k==='box')drag.b=[x,y];
+ else if(drag&&drag.k==='gmove')gMove(drag,x,y);
  else if(drag&&drag.k==='move'){const dx=Math.round(x-drag.x0),dy=Math.round(y-drag.y0);if(dx||dy||drag.moved){if(!drag.moved&&drag.e.t==='btn')drag.e.s.on=0;drag.moved=true;drag.e.x=drag.ex+dx;drag.e.y=drag.ey+dy;for(const[w,end,ax,ay]of drag.att)w[end]=[ax+dx,ay+dy];rebuild()}}
  const tip=$('#tip');if(!drag&&tool.k==='select'){const w=hitW(x,y);if(w&&topo.N){const v=Sim.v[w.n]||0;tip.textContent=(topo.gnd?'Τάση ως προς γη: ':'Δυναμικό: ')+fmt(v,'V');tip.style.left=(sx+14)+'px';tip.style.top=(sy+10)+'px';tip.style.display='block'}else tip.style.display='none'}else tip.style.display='none'});
 function endDrag(){if(!drag)return;const d=drag;drag=null;
+ if(d.k==='box'){boxSel(d.a,d.b);if(tool.k==='box')setTool({k:'select'});return}
+ if(d.k==='gmove'){if(d.moved){undoS.push(d.snap);redoS.length=0;rebuild()}else{sel={k:'e',e:d.hit};renderSide()}return}
  if(d.k==='wire'&&d.b&&(d.b[0]!==d.a[0]||d.b[1]!==d.a[1])){pushUndo();addPoly(wcol,lpath(d.a,d.b));rebuild()}
- if(d.k==='move'){if(d.e.t==='btn')d.e.s.on=0;if(d.moved){undoS.push(d.snap);rebuild()}else{const t=T[d.e.t];if(t.click&&t.click(d.e)){save();renderSide()}}}}
+ if(d.k==='move'){if(d.e.t==='btn')d.e.s.on=0;if(d.moved){undoS.push(d.snap);redoS.length=0;rebuild()}else{const t=T[d.e.t];if(t.click&&t.click(d.e)){save();renderSide()}}}}
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 cv.addEventListener('pointerleave',()=>{hov=null;$('#tip').style.display='none'});
 cv.addEventListener('wheel',ev=>{ev.preventDefault();const r=cv.getBoundingClientRect();zoomAt(Math.exp(-ev.deltaY*.0015),ev.clientX-r.left,ev.clientY-r.top)},{passive:false});
 function rotSel(){if(tool.k==='place'){tool.r=((tool.r||0)+1)%4;return}if(sel&&sel.k==='e'){pushUndo();sel.e.r=(sel.e.r+1)%4;rebuild()}}
-function delSel(){if(!sel)return;pushUndo();if(sel.k==='e')els=els.filter(e=>e!==sel.e);else wires=wires.filter(w=>w!==sel.w);sel=null;rebuild();renderSide()}
-function undo(){if(!undoS.length)return;load(undoS.pop());renderSide()}
+function delSel(){if(!sel)return;pushUndo();if(sel.k==='g'){const E=new Set(sel.els),W=new Set(sel.wires);els=els.filter(e=>!E.has(e));wires=wires.filter(w=>!W.has(w))}else if(sel.k==='e')els=els.filter(e=>e!==sel.e);else wires=wires.filter(w=>w!==sel.w);sel=null;rebuild();renderSide()}
+function undo(){if(!undoS.length)return;redoS.push(ser());load(undoS.pop());renderSide()}
 addEventListener('keydown',ev=>{if(ev.target.closest('input,textarea,select'))return;const k=ev.key.toLowerCase();
- if((ev.ctrlKey||ev.metaKey)&&k==='z'){ev.preventDefault();undo();return}
- if(k==='r'||k==='ρ')rotSel();else if(k==='delete'||k==='backspace'){ev.preventDefault();delSel()}else if(k==='escape'){setTool({k:'select'});drag=null}else if(k==='w'||k==='ς')setTool({k:'wire'});else if(k===' '){ev.preventDefault();togglePlay()}});
+ if(ev.ctrlKey||ev.metaKey){if(k==='z'&&!ev.shiftKey){ev.preventDefault();undo();return}if(k==='y'||(k==='z'&&ev.shiftKey)){ev.preventDefault();redo();return}if(k==='c'||k==='ψ'){if(copySel())ev.preventDefault();return}if(k==='v'||k==='ω'){if(clip){ev.preventDefault();paste(true)}return}if(k==='a'||k==='α'){ev.preventDefault();selectAll();return}if(k==='d'||k==='δ'){ev.preventDefault();if(copySel())paste(false);return}}
+ if(k==='r'||k==='ρ')rotSel();else if(k==='delete'||k==='backspace'){ev.preventDefault();delSel()}else if(k==='escape'){setTool({k:'select'});drag=null;if(sel&&sel.k==='g'){sel=null;renderSide()}}else if(k==='w'||k==='ς')setTool({k:'wire'});else if(k===' '){ev.preventDefault();togglePlay()}});
 
 /* palette */
 const pal=$('#pal');
-pal.innerHTML=`<div class="tools"><button data-tool="select" class="on">Επιλογή</button><button data-tool="wire">Καλώδιο</button></div><label class="wc">Χρώμα καλωδίου<select id="wcol">${Object.entries(WCN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`+
+pal.innerHTML=`<input type="search" id="psq" placeholder="Αναζήτηση εξαρτήματος…" aria-label="Αναζήτηση εξαρτήματος"><div class="tools"><button data-tool="select" class="on">Επιλογή</button><button data-tool="wire">Καλώδιο</button><button data-tool="box" title="Ή Shift+σύρσιμο">Ομάδα</button><button data-tool="meter">Πολύμετρο</button></div><label class="wc">Χρώμα καλωδίου<select id="wcol">${Object.entries(WCN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`+
  PAL.map((g,gi)=>`<div><h4>${g[0]}</h4><div class="grid">${g[1].map((it,ii)=>`<button class="tile" data-p="${gi}.${ii}" title="${esc(T[it[0]].n)}"><canvas width="160" height="92"></canvas><span>${esc(it[1])}</span></button>`).join('')}</div></div>`).join('');
 function icons(){const oc=document.createElement('canvas');oc.width=oc.height=480;const ox=oc.getContext('2d',{willReadFrequently:true});
  pal.querySelectorAll('.tile').forEach(b=>{const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii],t=T[it[0]],c=b.querySelector('canvas').getContext('2d'),e=mk(it[0],0,0,0,it[2]),f=!symMode&&t.rl?t.rl:t.dr;
@@ -784,6 +817,7 @@ function propsHTML(e){const t=T[e.t];return[...t.pd,GEN].map(([k,l,u,kind,opts])
  if(kind==='txt')return`<label>${l}<input type="text" data-k="${k}" value="${esc(v)}" maxlength="30"></label>`;
  return`<label>${l}<span class="u"><input type="number" step="any" min="0" data-k="${k}" value="${v}">${u}</span></label>`}).join('')}
 function renderSide(){Sim.sc=[];
+ if(sel&&sel.k==='g'){side.innerHTML=groupHTML();return}
  if(sel&&sel.k==='e'){const e=sel.e,t=T[e.t];
   side.innerHTML=`<h2>${esc(t.n)}${e.dn?' <span class="small">'+e.dn+'</span>':''}</h2><p class="info">${t.info}</p><div class="props">${propsHTML(e)}</div><div id="stt"></div><h3>Μετρήσεις${topo.ac?' (rms)':''}</h3><div class="rd" id="rd"></div><h3>Παλμογράφος</h3><div class="scope"><canvas id="sc"></canvas></div><p class="small"><span style="color:#2f7bff">■</span> τάση στα άκρα · <span style="color:#ff8a00">■</span> ρεύμα</p><div class="row"><button data-a="rot">Περιστροφή (R)</button><button data-a="del">Διαγραφή</button>${e.t==='rcd'||e.t==='th3'?'<button data-a="test">Κουμπί δοκιμής</button>':''}</div>`}
  else if(sel&&sel.k==='w'){const w=sel.w;side.innerHTML=`<h2>Καλώδιο</h2><p class="info">Αγωγός με σχεδόν μηδενική αντίσταση: όλα τα σημεία του έχουν την ίδια τάση. Τα χρώματα ακολουθούν τον κανονισμό: καφέ φάση, μπλε ουδέτερος, πρασινοκίτρινο γείωση.</p><div class="props"><label>Χρώμα<select data-w="c">${Object.entries(WCN).map(([k,v])=>`<option value="${k}" ${k===w.c?'selected':''}>${v}</option>`).join('')}</select></label></div><h3>Μετρήσεις</h3><div class="rd" id="rd"></div><div class="row"><button data-a="del">Διαγραφή</button></div>`}
@@ -806,7 +840,7 @@ side.addEventListener('input',ev=>{const el=ev.target;if(!sel)return;
  if(el.type==='checkbox')e.p[k]=el.checked?1:0;else if(el.type==='number'){const v=parseFloat(el.value);if(!isFinite(v)||v<0)return;e.p[k]=v}else if(el.type==='range'){e.p[k]=+el.value;const rv=$('#rv-'+k);if(rv)rv.textContent=el.value+'%'}else e.p[k]=el.value;
  if(k==='on'||k==='touch'){e.s.tr=0;e.s.i2=0;e.s.d2=0}desig();save()});
 side.addEventListener('focusout',()=>{delete side.dataset.pushed});
-side.addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='rot')rotSel();else if(a==='del')delSel();else if(a==='test'&&sel&&sel.e){sel.e.p.on=0;sel.e.s.tr=1;renderSide()}});
+side.addEventListener('click',ev=>{const b=ev.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a==='rot')rotSel();else if(a==='del')delSel();else if(a==='copy')copySel();else if(a==='dup'){if(copySel())paste(false)}else if(a==='test'&&sel&&sel.e){sel.e.p.on=0;sel.e.s.tr=1;renderSide()}});
 
 /* top bar */
 /* scenarios: built-in EX (hidable) + user scenarios in localStorage */
@@ -827,7 +861,7 @@ function togglePlay(){Sim.run=!Sim.run;const b=$('#play');b.textContent=Sim.run?
 $('#play').onclick=togglePlay;
 $('#flow').onclick=()=>{flowE=!flowE;$('#flow').textContent=flowE?'Φορά: ηλεκτρόνια':'Φορά: συμβατική';legend()};
 $('#vals').onclick=()=>{showVals=!showVals;$('#vals').classList.toggle('on',showVals)};
-$('#undo').onclick=undo;
+$('#undo').onclick=undo;$('#redo').onclick=()=>redo();
 $('#sym').onclick=()=>{symMode=!symMode;$('#sym').classList.toggle('on',symMode);icons()};
 $('#reset').onclick=()=>{for(const e of els){e.s={};if(e.t==='mcb'||e.t==='rcd')e.p.on=1}Sim.t=0;Sim.v.fill(0);Sim.sc=[];renderSide()};
 $('#clear').onclick=()=>{pushUndo();els=[];wires=[];sel=null;exi=-1;exs.value=-1;rebuild();renderSide()};
@@ -869,9 +903,10 @@ function printImage(){const b=bbox();if(!b)return null;const z=22,pad=3,W=(b[2]-
 function buildPrint(){const img=printImage();const x=EX[exi];const today=new Date().toLocaleDateString('el-GR');
  const rows=els.filter(e=>e.dn).map(e=>{const t=T[e.t],lb=t.lb?t.lb(e):'';return`<tr><td>${e.dn}</td><td>${esc(t.n)}${e.p.n?' – '+esc(e.p.n):''}</td><td>${esc(lb)}</td></tr>`}).join('');
  const hasW=wires.some(w=>w.c);
- $('#print').innerHTML=`<div class="sheet"><div class="dw">${img?`<img src="${img}" alt="">`:''}</div><div class="col"><table class="leg"><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Τιμή</th></tr>${rows}</table>${hasW?'<table><tr><th colspan="2">Αγωγοί</th></tr><tr><td>L</td><td>Φάση (καφέ)</td></tr><tr><td>N</td><td>Ουδέτερος (μπλε)</td></tr><tr><td>PE</td><td>Γείωση (πρασινοκίτρινο)</td></tr></table>':''}<table class="tb"><tr><td>Τίτλος</td><td>${esc($('#pt').value||(curName()||'Κύκλωμα'))}</td></tr><tr><td>Έργο</td><td>${esc($('#pj').value)}</td></tr><tr><td>Σχεδίασε</td><td>${esc($('#pa').value)}</td></tr><tr><td>Ημερομηνία</td><td>${today}</td></tr><tr><td>Αρ. σχεδίου</td><td>${esc($('#pn').value)}</td></tr><tr><td>Σύμβολα</td><td>Κατά IEC 60617, χωρίς κλίμακα</td></tr></table></div></div>`;return img}
+ $('#print').innerHTML=`<div class="sheet"><div class="dw">${img?`<img src="${img}" alt="">`:''}</div><div class="col"><table class="leg"><tr><th>Κωδ.</th><th>Περιγραφή</th><th>Τιμή</th></tr>${rows}</table>${hasW?'<table><tr><th colspan="2">Αγωγοί</th></tr><tr><td>L</td><td>Φάση (καφέ)</td></tr><tr><td>N</td><td>Ουδέτερος (μπλε)</td></tr><tr><td>PE</td><td>Γείωση (πρασινοκίτρινο)</td></tr></table>':''}<table class="tb"><tr><td>Τίτλος</td><td>${esc($('#pt').value||(curName()||'Κύκλωμα'))}</td></tr><tr><td>Έργο</td><td>${esc($('#pj').value)}</td></tr><tr><td>Σχεδίασε</td><td>${esc($('#pa').value)}</td></tr><tr><td>Ημερομηνία</td><td>${today}</td></tr><tr><td>Αρ. σχεδίου</td><td>${esc($('#pn').value)}</td></tr><tr><td>Σύμβολα</td><td>Κατά IEC 60617, χωρίς κλίμακα</td></tr></table></div></div>`+($('#pbom').checked&&els.some(e=>e.dn)?bomHTML():'');return img}
 $('#prn').onclick=()=>{if(!els.length){alertSide('Το κύκλωμα είναι άδειο.');return}if(!$('#pt').value)$('#pt').value=curName()||'Κύκλωμα';$('#pimg').src=printImage()||'';mpr.classList.add('open')};
 $('#px').onclick=()=>mpr.classList.remove('open');
+$('#ppdf').onclick=savePdf;
 $('#pgo').onclick=()=>{buildPrint();mpr.classList.remove('open');try{window.print()}catch(_){}};
 addEventListener('beforeprint',()=>{if(!$('#print').innerHTML)buildPrint()});
 function alertSide(m){$('#hint').textContent=m}
@@ -890,7 +925,139 @@ function frame(ts){const dr=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;
  if(Sim.run&&topo.N){const TT=Sim.speed*dr,n=Math.min(40,Math.max(1,Math.ceil(TT/5e-4)));for(let i=0;i<n;i++)step(TT/n);flows()}
  if(view.W)draw(dr);drawScope();if(ts-lastP>150){updReadings();lastP=ts}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.__ckt={rebuild,get wires(){return wires},T,EX,loadEx,step,get els(){return els},get topo(){return topo},Sim,flows};
+/* ===== undo/redo, group selection, copy/paste ===== */
+function redo(){if(!redoS.length)return;undoS.push(ser());load(redoS.pop());renderSide()}
+function gDrag(x,y,hit){const g=sel,pins=new Set();for(const e of g.els)for(const i of e.pp){const p=topo.P[i];pins.add(p.x+','+p.y)}
+ const ws=new Set(g.wires),att=[];for(const w of wires){if(ws.has(w))continue;for(const end of['a','b'])if(pins.has(w[end][0]+','+w[end][1]))att.push([w,end,w[end][0],w[end][1]])}
+ return{k:'gmove',hit,x0:x,y0:y,E:g.els.map(e=>[e,e.x,e.y]),W:g.wires.map(w=>[w,w.a.slice(),w.b.slice()]),att,snap:ser(),moved:false}}
+function gMove(d,x,y){const dx=Math.round(x-d.x0),dy=Math.round(y-d.y0);if(!dx&&!dy&&!d.moved)return;d.moved=true;
+ for(const[e,ex,ey]of d.E){e.x=ex+dx;e.y=ey+dy}for(const[w,a,b]of d.W){w.a=[a[0]+dx,a[1]+dy];w.b=[b[0]+dx,b[1]+dy]}for(const[w,end,ax,ay]of d.att)w[end]=[ax+dx,ay+dy];rebuild()}
+function boxSel(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]),inn=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1;
+ const E=els.filter(e=>inn(e.x,e.y)),W=wires.filter(w=>inn(w.a[0],w.a[1])&&inn(w.b[0],w.b[1]));sel=E.length||W.length?{k:'g',els:E,wires:W}:null;renderSide()}
+function selectAll(){sel=els.length||wires.length?{k:'g',els:[...els],wires:[...wires]}:null;renderSide()}
+function copySel(){let E=[],W=[];if(!sel)return false;if(sel.k==='g'){E=sel.els;W=sel.wires}else if(sel.k==='e')E=[sel.e];else W=[sel.w];if(!E.length&&!W.length)return false;
+ clip={e:E.map(e=>[e.t,e.x,e.y,e.r,JSON.parse(JSON.stringify(e.p))]),w:W.map(w=>[w.a.slice(),w.b.slice(),w.c]),k:0};
+ $('#hint').textContent=`Αντιγράφηκαν ${E.length} εξαρτήματα και ${W.length} καλώδια · Ctrl+V για επικόλληση`;return true}
+function paste(atMouse){if(!clip)return;pushUndo();let mx=Infinity,my=Infinity;for(const a of clip.e){mx=Math.min(mx,a[1]);my=Math.min(my,a[2])}for(const[a,b]of clip.w){mx=Math.min(mx,a[0],b[0]);my=Math.min(my,a[1],b[1])}
+ let dx,dy;if(atMouse&&hov){dx=Math.round(hov[0])-mx;dy=Math.round(hov[1])-my}else{clip.k++;dx=dy=3*clip.k}
+ const E=clip.e.map(a=>mk(a[0],a[1]+dx,a[2]+dy,a[3],JSON.parse(JSON.stringify(a[4])))),W=clip.w.map(([a,b,c])=>({a:[a[0]+dx,a[1]+dy],b:[b[0]+dx,b[1]+dy],c}));
+ els.push(...E);wires.push(...W);rebuild();sel={k:'g',els:E,wires:W};setTool({k:'select'});renderSide()}
+function groupHTML(){const g=sel;return`<h2>Ομάδα</h2><p>${g.els.length} εξαρτήματα και ${g.wires.length} καλώδια επιλεγμένα. Σύρε ένα από αυτά για να μετακινήσεις όλη την ομάδα.</p><div class="row"><button data-a="copy">Αντιγραφή</button><button data-a="dup">Διπλασιασμός</button><button data-a="del">Διαγραφή</button></div><p class="small">Πληκτρολόγιο: Ctrl+C αντιγραφή · Ctrl+V επικόλληση στη θέση του ποντικιού · Ctrl+A όλα · Delete διαγραφή · Ctrl+Z / Ctrl+Y αναίρεση και επανάληψη · Shift+σύρσιμο στο κενό: επιλογή ομάδας.</p>`}
+
+/* ===== palette search ===== */
+const nrm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ς/g,'σ');
+function palFilter(q){q=nrm(q.trim());pal.querySelectorAll('.grid').forEach(g=>{const h=g.previousElementSibling?nrm(g.previousElementSibling.textContent):'';let any=0;
+ g.querySelectorAll('.tile').forEach(b=>{const[gi,ii]=b.dataset.p.split('.').map(Number),it=PAL[gi][1][ii],t=T[it[0]];const ok=!q||nrm(it[1]+' '+t.n+' '+(t.ds||'')+' '+it[0]+' '+h).includes(q);b.hidden=!ok;if(ok)any=1});g.parentElement.hidden=!any})}
+pal.addEventListener('input',ev=>{if(ev.target.id==='psq')palFilter(ev.target.value)});
+pal.addEventListener('keydown',ev=>{if(ev.target.id!=='psq')return;if(ev.key==='Enter'){const b=[...pal.querySelectorAll('.tile')].find(b=>!b.hidden&&!b.parentElement.parentElement.hidden);if(b)b.click()}else if(ev.key==='Escape'){ev.target.value='';palFilter('')}});
+
+/* ===== bill of materials ===== */
+function bomRows(){const m=new Map();for(const e of els){if(!e.dn)continue;const t=T[e.t],v=(t.lb?t.lb(e):'')||(e.p.c?e.p.c:''),k=e.t+'|'+v;if(!m.has(k))m.set(k,{n:t.n,v,c:[]});m.get(k).c.push(e.dn+(e.p.n?' ('+e.p.n+')':''))}
+ return[...m.values()].sort((a,b)=>a.c[0].localeCompare(b.c[0],'el',{numeric:true}))}
+function bomHTML(){const r=bomRows();return`<div class="sheet bom"><h2>Κατάλογος υλικών</h2><p>${esc($('#pt').value||curName()||'Κύκλωμα')}${$('#pj').value?' · '+esc($('#pj').value):''}</p><table><tr><th>Α/Α</th><th>Ποσ.</th><th>Περιγραφή</th><th>Χαρακτηριστικά</th><th>Κωδικοί</th></tr>${r.map((x,i)=>`<tr><td>${i+1}</td><td>${x.c.length}</td><td>${esc(x.n)}</td><td>${esc(x.v)}</td><td>${esc(x.c.join(', '))}</td></tr>`).join('')}</table></div>`}
+
+/* ===== PDF export (canvas pages → JPEG → minimal PDF) ===== */
+let DL=null;try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(_){}
+function pdfBlob(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+ add('%PDF-1.4\n%âã\n');const n=pages.length,kids=pages.map((_,i)=>(3+3*i)+' 0 R').join(' ');
+ const obj=(id,s)=>{offs[id]=len;add(id+' 0 obj\n'+s+'\nendobj\n')};
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+ pages.forEach((p,i)=>{const pg=3+3*i,ct=pg+1,im=pg+2,cs='q 842 0 0 595 0 0 cm /Im0 Do Q';
+  obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+  obj(ct,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  offs[im]=len;add(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.b.length} >>\nstream\n`);add(p.b);add('\nendstream\nendobj\n')});
+ const N=3+3*n,xr=len;let x=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';add(x+`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'})}
+const MM=1754/297;// page canvas: 1754 x 1240 px (150 dpi A4 landscape)
+function pgCanvas(){const c=document.createElement('canvas');c.width=1754;c.height=1240;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(MM,MM);g.fillStyle=g.strokeStyle='#000';g.textBaseline='middle';return[c,g]}
+function fitT(g,s,w){s=String(s);if(g.measureText(s).width<=w)return s;while(s.length>1&&g.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+function tbl(g,x,y,cols,rows,rh,fs,head){g.lineWidth=.25;let yy=y;const all=head?[head,...rows]:rows;
+ all.forEach((r,ri)=>{let xx=x;g.font=`${ri===0&&head?700:400} ${fs}px "Fira Sans",sans-serif`;if(ri===0&&head){g.fillStyle='#eee';g.fillRect(x,yy,cols.reduce((a,b)=>a+b,0),rh);g.fillStyle='#000'}
+  r.forEach((v,ci)=>{g.strokeRect(xx,yy,cols[ci],rh);g.fillText(fitT(g,v,cols[ci]-2),xx+1,yy+rh/2);xx+=cols[ci]});yy+=rh});return yy}
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+async function buildPdf(){const img=printImage(),im=img&&await loadImg(img),x=curName(),today=new Date().toLocaleDateString('el-GR'),title=$('#pt').value||x||'Κύκλωμα';const pages=[];
+ {const[c,g]=pgCanvas();g.lineWidth=.5;g.strokeRect(8,8,281,194);g.lineWidth=.3;g.strokeRect(12,12,207,186);
+  if(im){const s=Math.min(203/im.width,182/im.height),w=im.width*s,h=im.height*s;g.drawImage(im,12+(207-w)/2,12+(186-h)/2,w,h)}
+  const rows=els.filter(e=>e.dn).map(e=>{const t=T[e.t];return[e.dn,t.n+(e.p.n?' – '+e.p.n:''),t.lb?t.lb(e):'']});
+  const tbH=6*5.5,hasW=wires.some(w=>w.c),avail=186-tbH-4-(hasW?4*4.5+3:0);let rh=4.5,fs=2.8;if((rows.length+1)*rh>avail){rh=Math.max(2.6,avail/(rows.length+1));fs=rh*.62}
+  let y=tbl(g,223,12,[10,38,14],rows,rh,fs,['Κωδ.','Περιγραφή','Τιμή']);
+  if(hasW)tbl(g,223,y+3,[11,51],[['L','Φάση (καφέ)'],['N','Ουδέτερος (μπλε)'],['PE','Γείωση (πρασινοκίτρινο)']],4.5,2.8,['','Αγωγοί']);
+  tbl(g,223,198-tbH,[22,40],[['Τίτλος',title],['Έργο',$('#pj').value],['Σχεδίασε',$('#pa').value],['Ημερομηνία',today],['Αρ. σχεδίου',$('#pn').value],['Σύμβολα','IEC 60617, χωρίς κλίμακα']],5.5,3,null);
+  pages.push(c)}
+ if($('#pbom').checked){const r=bomRows().map((x,i)=>[String(i+1),String(x.c.length),x.n,x.v,x.c.join(', ')]),per=30;
+  for(let k=0;k<Math.max(1,r.length);k+=per){const[c,g]=pgCanvas();g.lineWidth=.5;g.strokeRect(8,8,281,194);g.font='700 6px "Fira Sans",sans-serif';g.fillText('Κατάλογος υλικών',14,18);
+   g.font='400 3.4px "Fira Sans",sans-serif';g.fillText(fitT(g,title+($('#pj').value?' · '+$('#pj').value:'')+' · '+$('#pn').value+' · '+today,260),14,25);
+   tbl(g,14,30,[12,16,95,60,86],r.slice(k,k+per),5.2,3.1,['Α/Α','Ποσ.','Περιγραφή','Χαρακτηριστικά','Κωδικοί']);pages.push(c)}}
+ const P=[];for(const c of pages){const b=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);P.push({w:c.width,h:c.height,b:u})}
+ return pdfBlob(P)}
+async function savePdf(){const msg=$('#pmsg');msg.textContent='Δημιουργία PDF…';
+ try{if(document.fonts)await document.fonts.load('400 12px "Fira Sans"');const blob=await buildPdf(),name=(($('#pt').value||curName()||'kykloma').replace(/[\\/:*?"<>|]+/g,' ').trim()||'kykloma')+'.pdf';
+  if(DL){try{await DL.save({filename:name,data:blob});msg.textContent='Το PDF αποθηκεύτηκε.'}catch(err){msg.textContent=err&&err.code==='declined'?'Η αποθήκευση ακυρώθηκε.':'Η αποθήκευση δεν έγινε εδώ ('+((err&&err.code)||'σφάλμα')+').'}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e4);msg.textContent='Το PDF κατέβηκε.'}
+ catch(err){msg.textContent='Δεν έγινε η δημιουργία του PDF.'}}
+
+/* ===== multimeter probes ===== */
+function nodeAt(x,y){let best=null,bd=.6;for(const p of topo.P){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p}}if(best)return{x:best.x,y:best.y,n:best.n};
+ const w=hitW(x,y);if(!w)return null;const da=Math.hypot(w.a[0]-x,w.a[1]-y),db=Math.hypot(w.b[0]-x,w.b[1]-y);const P=topo.P[da<db?w.pa:w.pb];
+ const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-w.a[0])*dx+(y-w.a[1])*dy)/L2));return{x:w.a[0]+t*dx,y:w.a[1]+t*dy,n:w.fx?P.n:w.n}}
+function probeClick(x,y){const p=nodeAt(x,y);if(!p){$('#hint').textContent='Πολύμετρο: πάτησε πάνω σε καλώδιο ή ακροδέκτη';return}
+ if(!PR.a||PR.b){PR.a=p;PR.b=null}else PR.b=p;PR.m=PR.q=0;meterUI()}
+function probeRenode(){for(const k of['a','b'])if(PR[k]){const p=nodeAt(PR[k].x,PR[k].y);if(p)PR[k].n=p.n;else PR[k]=null}}
+function probeUpd(dt){if(!PR.a||!PR.b)return;const v=(Sim.v[PR.a.n]||0)-(Sim.v[PR.b.n]||0);PR.m=ema(PR.m,v,dt,.1);PR.q=ema(PR.q,v*v,dt,.1)}
+function meterUI(){const b=$('#meter');if(tool.k!=='meter'&&!PR.a){b.hidden=true;return}b.hidden=false;
+ b.innerHTML=!PR.a?'<b>Πολύμετρο</b> · πάτησε το σημείο του κόκκινου ακροδέκτη':!PR.b?'<b>Πολύμετρο</b> · τώρα πάτησε το σημείο του μαύρου ακροδέκτη':`<b>Πολύμετρο</b> · ${topo.ac?fmt(Math.sqrt(PR.q),'V')+' ~ (rms)':fmt(PR.m,'V')+' DC'} <button id="mclr">Καθαρισμός</button>`}
+setInterval(()=>{if(PR.a&&PR.b||tool.k==='meter')meterUI()},250);
+$('#meter').addEventListener('click',ev=>{if(ev.target.id==='mclr'){PR.a=PR.b=null;meterUI()}});
+
+/* ===== find the fault ===== */
+function chainOf(w){const out=new Set([w]),q=[w];const ends=p=>{const k=p[0]+','+p[1];if(els.some(e=>e.pp&&e.pp.some(i=>topo.P[i].x===p[0]&&topo.P[i].y===p[1])))return[];const o=wires.filter(v=>v.a[0]+','+v.a[1]===k||v.b[0]+','+v.b[1]===k);return o.length===2?o:[]};
+ while(q.length){const c=q.pop();for(const p of[c.a,c.b])for(const v of ends(p))if(!out.has(v)){out.add(v);q.push(v)}}return out}
+function ffStart(){if(FF){ffEnd();return}if(!topo.N){alertSide('Βάλε πρώτα ένα κύκλωμα που λειτουργεί.');return}flows();
+ const ex=new Set(['bat','ac','sup','sup3','gnd','vm','am','tst','isrc','pcell']),C=[];
+ for(const w of wires){const i=Math.max(0,...topo.edges.filter(E=>E.w===w).map(E=>Math.abs(E.i)));if(i>1e-4)C.push({k:'wire',tgt:w})}
+ for(const e of els){const t=T[e.t];if(ex.has(e.t))continue;if((e.t==='km'||e.t==='ka'||e.t==='rel')&&e.s.on)C.push({k:'coil',tgt:e});else if(t.pins.length===2&&Math.abs(e.I[0])>1e-4)C.push({k:'open',tgt:e})}
+ if(!C.length){alertSide('Για να κρυφτεί βλάβη, πρέπει να κυλά ρεύμα στο κύκλωμα. Κλείσε πρώτα τους διακόπτες.');return}
+ FF=Object.assign(C[Math.floor(Math.random()*C.length)],{tries:0,shown:false,ok:false});FF.tgt.fx=FF.k==='wire'?1:FF.k;sel=null;rebuild();renderSide();ffUI('')}
+function ffDesc(){const g=FF.tgt;if(FF.k==='wire')return'Κομμένο καλώδιο: φαίνεται κανονικό, αλλά δεν έχει συνέχεια, οπότε τα δύο άκρα του έχουν διαφορετική τάση.';const t=T[g.t];
+ return FF.k==='coil'?`${t.n} ${g.dn}: καμένο πηνίο. Παίρνει τάση στα A1-A2 αλλά δεν οπλίζει.`:`${t.n} ${g.dn}: κομμένο εσωτερικά. Έχει όλη την τάση στα άκρα του αλλά δεν περνά ρεύμα.`}
+function ffCheck(){if(!FF||FF.ok)return;if(!sel||sel.k==='g'){ffUI('Επίλεξε πρώτα ένα εξάρτημα ή ένα καλώδιο (εργαλείο «Επιλογή»).');return}FF.tries++;
+ const hit=FF.k==='wire'?sel.k==='w'&&chainOf(FF.tgt).has(sel.w):sel.k==='e'&&sel.e===FF.tgt;
+ if(hit){FF.ok=true;delete FF.tgt.fx;rebuild();renderSide();ffUI(`Σωστά! Το βρήκες με ${FF.tries} ${FF.tries===1?'προσπάθεια':'προσπάθειες'}. ${ffDesc()} Το επισκεύασα, οπότε το κύκλωμα δουλεύει ξανά.`)}
+ else ffUI(`Όχι, αυτό δεν φταίει (προσπάθεια ${FF.tries}). Μέτρησε τάσεις με το «Πολύμετρο»: πού χάνεται η τάση;`)}
+function ffReveal(){if(!FF)return;FF.shown=true;sel=FF.k==='wire'?{k:'w',w:FF.tgt}:{k:'e',e:FF.tgt};renderSide();ffUI('Η βλάβη είναι επισημασμένη με κόκκινο. '+ffDesc())}
+function ffEnd(){if(!FF)return;if(FF.tgt)delete FF.tgt.fx;FF=null;$('#ffbox').hidden=true;$('#ffb').classList.remove('on');rebuild();renderSide()}
+function ffUI(m){const b=$('#ffbox');b.hidden=false;$('#ffb').classList.add('on');
+ b.innerHTML=`<b>Βρες τη βλάβη</b><p>${FF.ok?'':'Κάτι χάλασε κρυφά στο κύκλωμα: ένα καλώδιο, ένα εξάρτημα ή το πηνίο ενός ρελέ. Παρατήρησε τι δεν δουλεύει, μέτρησε με το «Πολύμετρο» (κόκκινος και μαύρος ακροδέκτης), μετά επίλεξε αυτό που φταίει και πάτα «Αυτό φταίει».'}</p>${m?`<p class="ffm">${esc(m)}</p>`:''}<div class="row">${FF.ok?'<button data-f="new" class="on">Νέα βλάβη</button>':'<button data-f="chk" class="on">Αυτό φταίει</button><button data-f="met">Πολύμετρο</button><button data-f="sel">Επιλογή</button><button data-f="rev">Αποκάλυψη</button>'}<button data-f="end">Τέλος</button></div>`}
+$('#ffbox').addEventListener('click',ev=>{const f=ev.target.closest('button')?.dataset.f;if(!f)return;if(f==='chk')ffCheck();else if(f==='met')setTool({k:'meter'});else if(f==='sel')setTool({k:'select'});else if(f==='rev')ffReveal();else if(f==='end')ffEnd();else if(f==='new'){FF=null;ffStart()}});
+$('#ffb').onclick=ffStart;
+
+/* ===== guided tour ===== */
+const TOUR=[
+ {s:null,h:'<b>Καλώς ήρθες!</b><p>Σε λίγα βήματα θα δεις πώς βάζεις εξαρτήματα, πώς τα ενώνεις με καλώδια και πώς διαβάζεις τη ροή του ρεύματος.</p>'},
+ {s:'#psq',h:'<b>1. Βρες εξάρτημα</b><p>Γράψε εδώ, π.χ. «λάμπα» ή «ρελέ». Η παλέτα δείχνει μόνο ό,τι ταιριάζει.</p>'},
+ {s:'#pal .tile',h:'<b>2. Βάλε το στον καμβά</b><p>Πάτησε ένα εξάρτημα και μετά πάτησε στον καμβά. Με το R το περιστρέφεις πριν ή μετά.</p>'},
+ {s:'#pal [data-tool="wire"]',h:'<b>3. Ένωσέ τα</b><p>Διάλεξε «Καλώδιο» και σύρε από ακροδέκτη σε ακροδέκτη. Ο κόκκινος κύκλος δείχνει άκρο που δεν συνδέθηκε.</p>'},
+ {s:'#stage',pre:()=>loadEx(0),h:'<b>4. Δες το ρεύμα</b><p>Φόρτωσα το «Απλό κύκλωμα». Οι πορτοκαλί τελείες είναι το ρεύμα: όσο πιο γρήγορα κινούνται, τόσο περισσότερο ρεύμα. Πάτησε τον διακόπτη για να ανοίξει ή να κλείσει.</p>'},
+ {s:'#side',h:'<b>5. Μετρήσεις</b><p>Πάτησε ένα εξάρτημα: εδώ βλέπεις τάση, ρεύμα, ισχύ και παλμογράφο. Αλλάζεις και τις τιμές του.</p>'},
+ {s:'#flow',h:'<b>6. Φορά ρεύματος</b><p>Εναλλαγή ανάμεσα στη συμβατική φορά (+ προς −) και στη ροή ηλεκτρονίων (− προς +).</p>'},
+ {s:'#ffb',h:'<b>7. Εξάσκηση</b><p>Το «Βρες τη βλάβη» κρύβει μια βλάβη στο κύκλωμα που έχεις. Τη βρίσκεις με το «Πολύμετρο» της παλέτας.</p>'},
+ {s:'#prn',h:'<b>8. Σχέδιο και PDF</b><p>Βγάζει ηλεκτρολογικό σχέδιο με σύμβολα, υπόμνημα, πινακίδα και κατάλογο υλικών, και το κατεβάζει ως PDF.</p>'}];
+let tourI=-1;
+function tourShow(){const st=TOUR[tourI],ring=$('#tourR'),box=$('#tourB');const el=st.s&&document.querySelector(st.s);
+ box.innerHTML=st.h+`<div class="row"><span class="small">${tourI+1}/${TOUR.length}</span>${tourI?'<button data-t="b">Πίσω</button>':''}<button data-t="n" class="on">${tourI<TOUR.length-1?'Επόμενο':'Τέλος'}</button><button data-t="x">Κλείσιμο</button></div>`;
+ ring.hidden=box.hidden=false;
+ if(el){el.scrollIntoView({block:'nearest',inline:'nearest'});const r=el.getBoundingClientRect();Object.assign(ring.style,{left:r.left-4+'px',top:r.top-4+'px',width:r.width+8+'px',height:r.height+8+'px'});
+  const bw=Math.min(340,innerWidth-20),bh=box.offsetHeight;let x=r.right+12,y=r.top;if(x+bw>innerWidth-10)x=r.left-bw-12;if(x<10){x=Math.max(10,Math.min(innerWidth-bw-10,r.left));y=r.bottom+12;if(y+bh>innerHeight-10)y=Math.max(10,r.top-bh-12)}
+  y=Math.max(10,Math.min(y,innerHeight-bh-10));Object.assign(box.style,{left:x+'px',top:y+'px'})}
+ else{Object.assign(ring.style,{left:'50%',top:'50%',width:'0px',height:'0px'});Object.assign(box.style,{left:Math.max(10,(innerWidth-Math.min(340,innerWidth-20))/2)+'px',top:'30%'})}
+ box.querySelector('[data-t="n"]').focus()}
+function tourGo(i){tourI=i;if(i<0||i>=TOUR.length){$('#tourR').hidden=$('#tourB').hidden=true;tourI=-1;try{localStorage.setItem('ckt-lab-tour','1')}catch(_){}return}if(TOUR[i].pre)TOUR[i].pre();tourShow()}
+$('#tourB').addEventListener('click',ev=>{const t=ev.target.closest('button')?.dataset.t;if(t==='n')tourGo(tourI+1);else if(t==='b')tourGo(tourI-1);else if(t==='x')tourGo(-1)});
+addEventListener('resize',()=>{if(tourI>=0)tourShow()});
+$('#tour').onclick=()=>tourGo(0);
+
+try{if(!localStorage.getItem('ckt-lab-tour')&&!localStorage.getItem('ckt-lab-1'))setTimeout(()=>tourGo(0),900)}catch(_){}
+window.__ckt={redo,undo,paste,copySel,selectAll,boxSel,ffStart,ffCheck,ffEnd,get FF(){return FF},PR,probeClick,bomRows,buildPdf,palFilter,tourGo,get sel(){return sel},set sel(v){sel=v},rebuild,get wires(){return wires},T,EX,loadEx,step,get els(){return els},get topo(){return topo},Sim,flows};
 }
 </script>
 </body>
