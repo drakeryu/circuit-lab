@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d4fd6">
 <title>Εργαστήριο Κυκλωμάτων</title>
 <meta name="claude:search" content="Interactive educational circuit simulator in Greek. You draw electronic circuits (batteries, resistors, LEDs, capacitors, transistors) and home electrical installations (breakers, RCD, two-way and intermediate switches, sockets, lamps) on a grid, and animated dots show the direction of current computed by nodal analysis. Includes ready examples, an oscilloscope per component, and printing the drawing to PDF with a title block and legend. Similar to a breadboard or Falstad-style circuit lab.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -164,6 +165,7 @@ select,input[type=number],input[type=text]{background:var(--panel);border:1px so
   <button id="fpb" title="Βάλε φωτιστικά, πρίζες και συσκευές σε κάτοψη σπιτιού και πάρε αυτόματα γραμμές και μονογραμμικό">Κάτοψη</button>
   <button id="prn">Εκτύπωση / PDF</button>
   <button id="tour">Ξενάγηση</button>
+  <button id="inst" hidden title="Εγκατάσταση ως εφαρμογή που δουλεύει και χωρίς internet">Εγκατάσταση</button>
  </div>
 </header>
 <main class="app">
@@ -1453,6 +1455,14 @@ async function fpPdf(){const msg=$('#fpmsg');msg.textContent='Δημιουργί
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e4);msg.textContent='Το PDF κατέβηκε.';return blob}
  catch(err){msg.textContent='Δεν έγινε η δημιουργία του PDF.'}}
 $('#fppdf').onclick=fpPdf;
+/* ===== installable offline app (PWA): only when served over http(s) as a top-level page, e.g. GitHub Pages ===== */
+let instEv=null;
+(function pwa(){try{if(!/^https?:$/.test(location.protocol)||self!==top||!('serviceWorker'in navigator))return;
+ const l=(r,h,x)=>{const e=document.createElement('link');e.rel=r;e.href=h;if(x)e.type=x;document.head.appendChild(e)};l('manifest','manifest.webmanifest');l('icon','icon.svg','image/svg+xml');l('apple-touch-icon','icon-192.png');
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+ addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();instEv=ev;$('#inst').hidden=false});
+ addEventListener('appinstalled',()=>{instEv=null;$('#inst').hidden=true})}catch(_){}})();
+$('#inst').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('#inst').hidden=true};
 window.__ckt={fpCircuits,fpBuild,fpSim,fpPdf,fpRender,get FP(){return FP},set FP(v){FP=v},cabCalc,cabRows,qzStart,get QS(){return QS},QZ,redo,undo,paste,copySel,selectAll,boxSel,ffStart,ffCheck,ffEnd,get FF(){return FF},PR,probeClick,bomRows,buildPdf,palFilter,tourGo,get sel(){return sel},set sel(v){sel=v},rebuild,get wires(){return wires},T,EX,loadEx,step,get els(){return els},get topo(){return topo},Sim,flows};
 }
 </script>

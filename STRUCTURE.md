@@ -4,7 +4,8 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 
 ## Files
 - `index.html` — whole app (HTML + CSS + JS in one `<script>{...}</script>` block).
-- `STRUCTURE.md` — this file. `README.md` — user-facing intro.
+- `STRUCTURE.md` — this file. `README.md` — user-facing intro (+ install steps).
+- PWA: `manifest.webmanifest`, `sw.js` (cache `ckt-lab-vN`, network-first with cache fallback; bump V when core files change), `icon.svg`, `icon-192.png`, `icon-512.png`. index.html `pwa()` (before `window.__ckt`) adds manifest/icon links and registers sw.js only on http(s) top-level pages (not in the artifact iframe, not file://); toolbar `#inst` shown on `beforeinstallprompt`.
 
 ## index.html layout (top → bottom)
 1. `<style>`: theme vars (`--ink --cv --grid --sel --band`, light/dark via `light-dark()`), layout grid `.app` = palette | stage | side; `@media(max-width:900px)` stacks; `@media print` shows only `#print` (A4 landscape sheet).
