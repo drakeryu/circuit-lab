@@ -4,6 +4,7 @@ const {chromium}=require('playwright');const path=require('path');
 (async()=>{const b=await chromium.launch();const fail=[];const ok=(c,m)=>{if(!c)fail.push(m)};
 for(const vp of [{width:1400,height:900},{width:390,height:844}]){const pg=await b.newPage({viewport:vp});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.addInitScript(()=>localStorage.setItem('ckt-lab-tour','1'));await pg.goto('file://'+path.resolve(__dirname,'..','index.html'));await pg.waitForTimeout(400);
+ if(await pg.isVisible('#mm')){await pg.click('#mm');await pg.waitForTimeout(250)}
  await pg.click('#scn');await pg.waitForTimeout(200);
  const rows=await pg.$$eval('#scl .scr',rs=>rs.map(r=>['data-sr','data-sl','data-sd'].map(a=>{const b=r.querySelector('button['+a+']');return!!b&&b.offsetParent!==null})));
  ok(rows.length>0,vp.width+': no scenario rows');ok(rows.every(r=>r.every(Boolean)),vp.width+': a row is missing a visible rename/load/delete button');
