@@ -9,7 +9,7 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
 
 ## English UI (top of script)
 - `I18N_EN` = Greek fragment → English (built from every Greek literal/HTML text). Greek stays the internal language (prop values, comparisons). `LANG` from localStorage 'ckt-lab-lang' ("en"/"el"); toolbar `#lang` (data-notr) → `setLang` reloads. In English: `tr(s)` (exact match, else longest-first regex of keys with letter boundaries, Γn→Cn, Πn→Pn, decimal comma→dot, cached), patched canvas fillText/strokeText/measureText, `trStart` translates DOM text + title/placeholder/aria-label/label and keeps a MutationObserver. Add a new Greek UI string ⇒ add it to `I18N_EN`.
-- tests/scenarios.js: regression check for the scenarios manager (rename/load/delete, desktop + phone).
+- tests/scenarios.js: regression check for the scenarios manager (rename/load/delete, desktop + phone; on phone opens #mm menu first). tests/mobile.js: phone portrait+landscape check (menu, sheets, tap-to-place, pinch zoom) + desktop untouched.
 
 ## index.html layout (top → bottom)
 1. `<style>`: theme vars (`--ink --cv --grid --sel --band`, light/dark via `light-dark()`), layout grid `.app` = palette | stage | side; `@media(max-width:900px)` stacks; `@media print` shows only `#print` (A4 landscape sheet).
@@ -34,6 +34,12 @@ Compact map for AIs/humans. Single-file web app, no build, no deps (only Google 
    - scenarios: `MY` user list `{id,n,c,s}` in `localStorage['ckt-lab-my']`; hidden examples `HID` in 'ckt-lab-hid'; renamed examples `NM` in 'ckt-lab-nm' (`exN(i)`). `exi` = example index or 'u'+id; `myOf`, `curName`, `fillEx`, `loadMy`, `scList`, `doRen`.
    - palette `icons()`: renders each part offscreen, measures drawn bounds, fits to tile.
    - start: restore from `localStorage['ckt-lab-1']` (saved `exv`=`exHash(exi)`; if a built-in example changed since, reload it) or load example 0; `requestAnimationFrame(frame)`.
+
+## Phone layout (block «mobile layout» before `window.__ckt`)
+- Media `MQ` = `(max-width:760px),(pointer:coarse) and (max-height:520px)` → body class `mobi` (CSS block after `.box .f…` rules; never name a body class `mob`, `.mob` = phone-only elements hidden on desktop).
+- Header keeps `#ex`, `#play`, `#mm` (Μενού); `mApply` moves the other `.bar` children into `#mmp` (drop-down grid menu) and back on desktop. `#zfit` text → ⤢.
+- `#mnav` bottom bar (data-m: pal, select, wire, undo, side). `#pal` and `#side` become bottom sheets (right drawers in landscape), open via body classes `mPal`/`mSide`/`mMenu`; `mOpen(k|null)`, `mToggle(k)`, `mUpd` (nav .on states, `#qa` quick actions Περιστροφή/Διαγραφή/Ιδιότητες when `sel`; hint hidden in select mode), `mReveal` pans the selected part above the sheet. setTool/renderSide call `window.mUpd?.()`. Picking a tile closes the sheet. Tour opens the sheet that holds its target.
+- Touch on canvas: `PT` map of touch pointers; 2 fingers → `pinchStart` (`drag.k='pinch'`, zoom about midpoint + pan; cancels a started move/wire); lifting one finger continues as pan. Touch placement happens on pointerup (`drag.k='tap'` → `placeAt`) so a pinch never drops a part. Legend is pointer-events:none on phone.
 
 ## Model conventions
 - Ground/datum = pin index -1 in stamps. Supply N & PE bonded to datum (TN system); human/tester/ground connect to datum.
